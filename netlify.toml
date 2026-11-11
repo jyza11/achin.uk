@@ -61,6 +61,21 @@
   [headers.values]
     cache-control = "public, max-age=604800"
 
+[[headers]]
+  for = "/favicon.svg"
+  [headers.values]
+    cache-control = "public, max-age=604800"
+
+[[headers]]
+  for = "/favicon.ico"
+  [headers.values]
+    cache-control = "public, max-age=604800"
+
+[[headers]]
+  for = "/apple-touch-icon.png"
+  [headers.values]
+    cache-control = "public, max-age=604800"
+
 # ─── /admin: never indexed (its own robots meta is client-side only) ──
 # /admin is served by the Netlify function; after the first deploy confirm with
 # `curl -sI https://achin.uk/admin` that this header arrives.
