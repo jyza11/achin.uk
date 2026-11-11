@@ -544,7 +544,10 @@ not shared; its verified state (2026-09-08) is in git history.
   API is public, never in the file (replaces `ALLOW_FALLBACK_BUILD`, 2026-09-15).
 - **Homepage has no `<title>`** (only route without `<svelte:head>`); no `<meta description>`
   or OG/Twitter tags anywhere — a shared link shows a blank card on LINE/Instagram/WhatsApp.
-- **`static/favicon.png`** is the SvelteKit default.
+- **Favicon — DONE 2026-11-11:** Achin's open hand with an eye in the palm (his most repeated figure),
+  oxblood on white, drawn as shapes (no font). `static/favicon.svg` (source) → `favicon.png` 32 px,
+  `favicon.ico` 16+32, `apple-touch-icon.png` 180 px (square, iOS rounds it). Regenerate with
+  `rsvg-convert` + `magick` after editing the SVG. May give way to his own signature later.
 - **Performance (Lighthouse 12, mobile, 2026-09-11, before prerender: perf 66, LCP 7 s on `/`,
   15 s on `/gallery`; causes re-verified in code 2026-10-23):** (1) the grid asks `?thumb=1600x0`
   for every screen — add `srcset`/sizes; (2) the first grid image is `loading="lazy"` and is the
