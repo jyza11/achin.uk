@@ -155,7 +155,7 @@ Achin to supply real titles/medium/size/year); frame mat colour
 
 **This branch is a prototype of the next UI/UX version, not the live site.** `master` is what
 gets deployed; do not merge without the owner's OK. Verified 2026-11-16: `check`, `lint`,
-snapshot build (306 pages), browser at 1360 px, no sideways scroll at 390 px.
+snapshot build (157 pages), browser at 1360 px, no sideways scroll at 390 px.
 
 - **Nav, fixed order, 8 pages:** `/` · `/about` · `/works` · `/bidding` · `/sponsorship` ·
   `/collab` · `/events` · `/contact`. No numbered labels. `/gallery` and `/sketch` are gone
