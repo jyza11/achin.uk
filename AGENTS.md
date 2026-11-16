@@ -151,6 +151,38 @@ every migrated work's `medium` says "Oil on linen" (migration default — wrong 
 Achin to supply real titles/medium/size/year); frame mat colour
 (`oklch(0.965 0.012 80)`) awaits the owner's call.
 
+## Prototype — `next-ui` branch (2026-11-16)
+
+**This branch is a prototype of the next UI/UX version, not the live site.** `master` is what
+gets deployed; do not merge without the owner's OK. Verified 2026-11-16: `check`, `lint`,
+snapshot build (306 pages), browser at 1360 px, no sideways scroll at 390 px.
+
+- **Nav, fixed order, 8 pages:** `/` · `/about` · `/works` · `/bidding` · `/sponsorship` ·
+  `/collab` · `/events` · `/contact`. No numbered labels. `/gallery` and `/sketch` are gone
+  (`_redirects` sends them to `/works`).
+- **Home:** main picture = newest painting (last by `sort`); two quotations as headline and
+  intro (`home.sartre`, `home.jung` — **text is provisional**, see the comment in
+  `routes/+page.svelte`); three random paintings with a Shuffle button; one closing line
+  (`home.closing`).
+- **Works:** `/works` = paintings + sketches in one even grid (`WorksWall.svelte`), filters from
+  `$lib/works-filter.ts`. Size filters read the `size` text (號 groups) and stay switched off
+  while the CMS has no sizes. `/works/[id]` = one page per work (picture, facts, story, three
+  line-style actions). `Work` now carries `id`, `collection`, split titles and descriptions.
+- **Zoom viewer** (`Lightbox.svelte`, rewritten): whole picture on white, 100–800 %, + / −,
+  wheel, pinch, double click or tap cycles 100 → 400 → 800 → 100, drag to pan, shows the %.
+  The source image is 2400 px, so it goes soft well before 800 %.
+- **Preview-only pages — no payment, no backend:** `/bidding` (every painting a lot, rules,
+  display opening prices marked as preview), `/sponsorship` (artist or one work via
+  `?work=<id>`; QR and amount drawn but switched off), `/collab` (two cards, one at a time;
+  ready-made links to the partner's artist page, made-to-order has no outside link).
+- **About:** life story removed from the page; new `about.concept_title` / `about.concept`.
+  **Exhibitions:** permanent-exhibition facts only.
+- **Not built:** room mock-up ("on the wall" view), prices / framing / shipping fields, real
+  payment links, own shop and order list in admin, exhibition and product photos, new CMS
+  rows for the new text slugs (pages use their fallbacks), admin changes.
+- **Left behind on purpose:** `WorksGrid.svelte` and the old `.lightbox` / `.work` CSS in
+  `portfolio.css` are now unused — delete when this branch is accepted.
+
 ## Next actions (in order) — 2026-09-14; order after step 2 is provisional
 
 1. **Prerender + rebuild trigger — built 2026-09-14** (see Deployment › Open). Left: the server
