@@ -1,18 +1,22 @@
 <script lang="ts">
+	import BiText from '$lib/components/BiText.svelte';
 	import { bi } from '$lib/text';
 
-	// Empty-state text is editable in the CMS; falls back to the copy below (2026-10-24 texts).
+	// Exhibitions only — no shop, address, hours or drinks on this page (artist's brief).
+	// The English lines carry no 中文. Photographs of the rooms are still to come.
 	let { data } = $props();
-	const line = $derived(
-		bi(data.blocks['events.empty_line'], { zh: '展覽 · 即將公布', en: 'Exhibitions · Coming soon' })
-	);
-	// The deck ends in a link to /contact, so each language's text ends where the link begins.
-	const deck = $derived(
-		bi(data.blocks['events.empty_deck'], {
-			zh: '展覽消息將在此公布。在那之前，原作可在淡水黑客茶舖看到，詳見',
-			en: 'Exhibitions will be listed here. Until then, the originals can be seen at Hacha in Tamsui. See'
+	const title = $derived(
+		bi(data.blocks['events.current_title'], {
+			zh: '黑客茶舖常設展',
+			en: 'Hacha permanent exhibition'
 		})
 	);
+	const note = $derived(bi(data.blocks['events.current_note'], { zh: '', en: '' }));
+	const facts = [
+		{ zh: '展期', en: 'Dates', vzh: '2024 – 至今', ven: '2024 – Present' },
+		{ zh: '作品', en: 'Works', vzh: '50+ 件', ven: '50+' },
+		{ zh: '展區', en: 'Rooms', vzh: '8 個', ven: '8' }
+	];
 </script>
 
 <svelte:head>
@@ -23,56 +27,65 @@
 	<header class="section-head">
 		<div>
 			<span class="section-num">展覽 · Exhibitions</span>
-			<h1 class="section-title">
-				展覽<span class="title-en" lang="en">Current and forthcoming</span>
-			</h1>
+			<h1 class="section-title">{title.zh}<span class="title-en" lang="en">{title.en}</span></h1>
 		</div>
-		<div class="section-aside">個展 · 聯展 · <span lang="en">Solo · Group</span></div>
 	</header>
 
-	<div class="events-empty">
-		<p class="events-empty-line">{line.zh}</p>
-		{#if line.en}<p class="events-empty-line bi-en" lang="en">{line.en}</p>{/if}
-		{#if deck.zh}
-			<p class="events-empty-deck">{deck.zh}<a href="/contact">合作</a>。</p>
-		{/if}
-		{#if deck.en}
-			<p class="events-empty-deck bi-en" lang="en">{deck.en} <a href="/contact">Contact</a>.</p>
-		{/if}
-	</div>
+	<dl class="facts">
+		{#each facts as f}
+			<div>
+				<dt>{f.zh} <span lang="en">{f.en}</span></dt>
+				<dd>{f.vzh}<span lang="en">{f.ven}</span></dd>
+			</div>
+		{/each}
+	</dl>
+
+	{#if note.zh || note.en}
+		<div class="note"><BiText text={note} /></div>
+	{/if}
 </section>
 
 <style>
-	.events-empty {
-		text-align: center;
-		padding: 80px 0;
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: clamp(24px, 5vw, 72px);
+		margin: 0;
 	}
-	.events-empty-line {
+	dt {
+		font-family: var(--mono);
+		font-size: 11px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--ink-3);
+		margin-bottom: 14px;
+	}
+	dd {
+		margin: 0;
 		font-family: var(--serif);
+		font-weight: 300;
+		font-size: clamp(26px, 3.4vw, 44px);
+		line-height: 1.1;
+		color: var(--ink);
+	}
+	dd [lang='en'] {
+		display: block;
 		font-style: italic;
-		font-size: 28px;
-		color: var(--ink-2);
-		margin: 0 0 16px;
-		text-wrap: balance;
+		font-size: 0.5em;
+		color: var(--ink-3);
+		margin-top: 8px;
 	}
-	.events-empty-deck {
+	.note {
+		margin-top: 56px;
+		max-width: 56ch;
 		font-family: var(--serif);
-		font-size: 17px;
-		color: var(--ink-3);
-		max-width: 42ch;
-		margin: 0 auto;
+		font-size: 18px;
+		line-height: 1.7;
+		color: var(--ink-2);
 	}
-	.events-empty-line.bi-en {
-		font-size: 20px;
-		color: var(--ink-3);
-		margin-top: -8px;
-	}
-	.events-empty-deck.bi-en {
-		font-size: 15px;
-		margin-top: 10px;
-	}
-	.events-empty-deck a {
-		color: var(--oxblood);
-		border-bottom: 1px solid currentColor;
+	@media (max-width: 600px) {
+		.facts {
+			grid-template-columns: 1fr;
+		}
 	}
 </style>

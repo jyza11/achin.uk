@@ -33,9 +33,7 @@
 		<nav class="error-links" aria-label="Where to go next">
 			<a href="/" class="error-link">Home</a>
 			<span class="error-sep" aria-hidden="true">·</span>
-			<a href="/sketch" class="error-link">Sketches</a>
-			<span class="error-sep" aria-hidden="true">·</span>
-			<a href="/art" class="error-link">Paintings</a>
+			<a href="/works" class="error-link">Works</a>
 		</nav>
 	</div>
 </main>

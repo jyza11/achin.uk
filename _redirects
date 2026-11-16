@@ -4,3 +4,6 @@
 /*.css.map  /404   404!
 # Canonical host — enable on launch day once DNS is final:
 # https://www.achin.uk/*   https://achin.uk/:splat   301!
+# Old addresses (before the 8-page layout): paintings and sketches now share /works.
+/gallery   /works            301
+/sketch    /works?f=sketch   301

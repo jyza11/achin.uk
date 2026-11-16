@@ -10,12 +10,16 @@
 
 	let { children }: Props = $props();
 
+	// Order fixed by the artist (next-version spec). No numbers, no second Home / Menu button.
 	const navItems = [
-		{ href: '/gallery', label: '油畫', romaji: 'Paintings' },
-		{ href: '/sketch', label: '素描', romaji: 'Sketches' },
+		{ href: '/', label: '首頁', romaji: 'Home' },
 		{ href: '/about', label: '關於', romaji: 'About' },
-		{ href: '/contact', label: '合作', romaji: 'Contact' },
-		{ href: '/events', label: '展覽', romaji: 'Exhibitions' }
+		{ href: '/works', label: '作品', romaji: 'Works' },
+		{ href: '/bidding', label: '競標', romaji: 'Bidding' },
+		{ href: '/sponsorship', label: '贊助', romaji: 'Sponsorship' },
+		{ href: '/collab', label: '聯名', romaji: 'Collab' },
+		{ href: '/events', label: '展覽', romaji: 'Exhibitions' },
+		{ href: '/contact', label: '聯絡', romaji: 'Contact' }
 	];
 
 	let menuOpen = $state(false);
@@ -74,11 +78,13 @@
 		<span class="pf-sidebar-tag">畫家 · 淡水 <span lang="en">Painter · Tamsui</span></span>
 
 		<nav class="pf-sidebar-nav" id="primary-nav" aria-label="Primary">
-			<div class="pf-sidebar-section">Index</div>
 			{#each navItems as item}
 				<a
 					href={item.href}
-					class:active={currentPath === item.href || currentPath.startsWith(item.href + '/')}
+					class:active={item.href === '/'
+						? currentPath === '/'
+						: currentPath === item.href || currentPath.startsWith(item.href + '/')}
+					aria-current={currentPath === item.href ? 'page' : undefined}
 					onclick={closeMenu}
 				>
 					<span>{item.label}</span>

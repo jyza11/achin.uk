@@ -76,6 +76,12 @@ export function snapshotWorks(collection: 'gallery' | 'sketch'): Work[] {
 			const title = bilingual(w.title_zh, w.title_en);
 			return [
 				{
+					id: w.id,
+					collection: w.collection,
+					titleZh: w.title_zh ?? '',
+					titleEn: w.title_en ?? '',
+					descriptionZh: w.description_zh ?? '',
+					descriptionEn: w.description_en ?? '',
 					src: url,
 					hires: url,
 					alt: title,
