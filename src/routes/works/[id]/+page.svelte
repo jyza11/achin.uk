@@ -33,7 +33,7 @@
 	</button>
 
 	<div class="side">
-		<a class="back" href="/works">← 作品 <span lang="en">Works</span></a>
+		<a class="back" href="/gallery">← 作品 <span lang="en">Works</span></a>
 		<h1>
 			{work.titleZh || work.titleEn}
 			{#if work.titleZh && work.titleEn}<span class="title-en" lang="en">{work.titleEn}</span>{/if}

@@ -71,6 +71,6 @@
 	</div>
 
 	<div class="page-cta">
-		<a href="/works">看作品 · View works →</a>
+		<a href="/gallery">看作品 · View works →</a>
 	</div>
 </section>

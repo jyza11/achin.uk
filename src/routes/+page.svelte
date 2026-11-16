@@ -72,7 +72,7 @@
 		</p>
 		<p class="by">榮格 · <span lang="en">C. G. Jung</span></p>
 
-		<a class="btn primary" href="/works">看作品 · View works <span class="arrow"></span></a>
+		<a class="btn primary" href="/gallery">看作品 · View works <span class="arrow"></span></a>
 	</div>
 
 	{#if latest}

@@ -85,7 +85,26 @@
 				{#if work.sold}
 					<div class="md-status">Sold</div>
 				{/if}
+				<!-- Phones have no zoom viewer here, so this is their way to the work's own page. -->
+				<a class="md-link" href={`/works/${work.id}`} onclick={(event) => event.stopPropagation()}>
+					看說明 <span lang="en">Details</span> →
+				</a>
 			</div>
 		</div>
 	{/each}
 </div>
+
+<style>
+	.md-link {
+		display: inline-block;
+		margin-top: 18px;
+		padding: 10px 0 2px;
+		font-family: var(--mono);
+		font-size: 11px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--oxblood);
+		border-bottom: 1px solid currentColor;
+		text-decoration: none;
+	}
+</style>

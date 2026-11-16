@@ -14,7 +14,7 @@
 	const navItems = [
 		{ href: '/', label: '首頁', romaji: 'Home' },
 		{ href: '/about', label: '關於', romaji: 'About' },
-		{ href: '/works', label: '作品', romaji: 'Works' },
+		{ href: '/gallery', label: '作品', romaji: 'Works' },
 		{ href: '/bidding', label: '競標', romaji: 'Bidding' },
 		{ href: '/sponsorship', label: '贊助', romaji: 'Sponsorship' },
 		{ href: '/collab', label: '聯名', romaji: 'Collab' },
@@ -40,6 +40,8 @@
 	});
 
 	let currentPath = $derived($page.url.pathname);
+	// 作品 stays lit on all three kinds of works page: paintings, sketches, one work.
+	const inWorks = (path: string) => /^\/(gallery|sketch|works)(\/|$)/.test(path);
 	let isAdmin = $derived(currentPath === '/admin' || currentPath.startsWith('/admin/'));
 </script>
 
@@ -83,7 +85,9 @@
 					href={item.href}
 					class:active={item.href === '/'
 						? currentPath === '/'
-						: currentPath === item.href || currentPath.startsWith(item.href + '/')}
+						: item.href === '/gallery'
+							? inWorks(currentPath)
+							: currentPath === item.href || currentPath.startsWith(item.href + '/')}
 					aria-current={currentPath === item.href ? 'page' : undefined}
 					onclick={closeMenu}
 				>

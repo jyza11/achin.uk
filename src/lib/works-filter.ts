@@ -45,3 +45,13 @@ export function matches(work: Work, key: FilterKey): boolean {
 	if (key === 'multi') return isMultiPanel(work);
 	return sizeGroup(work) === key;
 }
+
+/** How many works each filter would show — paintings for every filter but 手稿. */
+export function filterCounts(paintings: Work[], sketchCount: number): Record<FilterKey, number> {
+	const out = {} as Record<FilterKey, number>;
+	for (const f of FILTERS) {
+		out[f.key] =
+			f.key === 'sketch' ? sketchCount : paintings.filter((w) => matches(w, f.key)).length;
+	}
+	return out;
+}

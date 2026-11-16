@@ -45,7 +45,7 @@
 					也可以贊助某一件作品：在作品頁選「贊助」。
 					<span lang="en">You can also sponsor one painting: choose “Sponsor” on its page.</span>
 				</p>
-				<a class="other" href="/works">看作品 <span lang="en">View works</span> →</a>
+				<a class="other" href="/gallery">看作品 <span lang="en">View works</span> →</a>
 			{/if}
 		</div>
 
