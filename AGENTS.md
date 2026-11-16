@@ -157,17 +157,23 @@ Achin to supply real titles/medium/size/year); frame mat colour
 gets deployed; do not merge without the owner's OK. Verified 2026-11-16: `check`, `lint`,
 snapshot build (157 pages), browser at 1360 px, no sideways scroll at 390 px.
 
-- **Nav, fixed order, 8 pages:** `/` · `/about` · `/works` · `/bidding` · `/sponsorship` ·
-  `/collab` · `/events` · `/contact`. No numbered labels. `/gallery` and `/sketch` are gone
-  (`_redirects` sends them to `/works`).
+- **Nav, fixed order, 8 pages:** `/` · `/about` · `/gallery` (作品) · `/bidding` ·
+  `/sponsorship` · `/collab` · `/events` · `/contact`. No numbered labels. 作品 stays lit on
+  `/gallery`, `/sketch` and `/works/<id>`.
 - **Home:** main picture = newest painting (last by `sort`); two quotations as headline and
   intro (`home.sartre`, `home.jung` — **text is provisional**, see the comment in
   `routes/+page.svelte`); three random paintings with a Shuffle button; one closing line
   (`home.closing`).
-- **Works:** `/works` = paintings + sketches in one even grid (`WorksWall.svelte`), filters from
-  `$lib/works-filter.ts`. Size filters read the `size` text (號 groups) and stay switched off
-  while the CMS has no sizes. `/works/[id]` = one page per work (picture, facts, story, three
-  line-style actions). `Work` now carries `id`, `collection`, split titles and descriptions.
+- **Works (changed 2026-11-16, owner's call):** the original `/gallery` and `/sketch` pages
+  stay as they were (`WorksGrid`, minimal canvas, works → note → title last). The closing
+  title block is now `WorksFoot.svelte`: 作品 title + the artist's fixed filter list, at the
+  foot of both pages. 手稿 = `/sketch`; every other filter is a view of `/gallery`
+  (`?f=<key>`, filtered in place, page returns to the top). Size filters read the `size` text
+  (號 groups, `$lib/works-filter.ts`) and stay switched off while the CMS has no sizes. The
+  grid-style `/works` index tried first was dropped (`_redirects` sends it to `/gallery`).
+  `/works/[id]` = one page per work (picture, facts, story, three line-style actions); phones
+  reach it from the 看說明 link in the swipe view's details panel. `Work` now carries `id`,
+  `collection`, split titles and descriptions.
 - **Zoom viewer** (`Lightbox.svelte`, rewritten): whole picture on white, 100–800 %, + / −,
   wheel, pinch, double click or tap cycles 100 → 400 → 800 → 100, drag to pan, shows the %.
   The source image is 2400 px, so it goes soft well before 800 %.
@@ -180,8 +186,8 @@ snapshot build (157 pages), browser at 1360 px, no sideways scroll at 390 px.
 - **Not built:** room mock-up ("on the wall" view), prices / framing / shipping fields, real
   payment links, own shop and order list in admin, exhibition and product photos, new CMS
   rows for the new text slugs (pages use their fallbacks), admin changes.
-- **Left behind on purpose:** `WorksGrid.svelte` and the old `.lightbox` / `.work` CSS in
-  `portfolio.css` are now unused — delete when this branch is accepted.
+- **Left behind on purpose:** the old `.lightbox` / `.lb-*` CSS in `portfolio.css` is now
+  unused — delete when this branch is accepted.
 
 ## Next actions (in order) — 2026-09-14; order after step 2 is provisional
 
