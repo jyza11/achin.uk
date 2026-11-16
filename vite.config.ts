@@ -23,6 +23,9 @@ export default defineConfig({
 					/^frame/, // mat frame inside .work
 					/^lightbox/, // lightbox container
 					/^lb-/, // lightbox descendants (lb-inner, lb-art, lb-meta, lb-close…)
+					/^art-/, // art routes: .art-band, .art-note, .art-empty (/gallery, /sketch)
+					/^on$/, // .on modifier (current filter)
+					/^off$/, // .off modifier (filter with no works yet)
 					/^section-/, // section chrome (head/num/title/aside)
 					/^band$/, // <section class="band">
 					/^visit/, // visit band (hours, address)

@@ -397,6 +397,44 @@ section.band.art-band {
 	margin-top: 8px;
 }
 
+/* Filter list inside the closing block (WorksFoot.svelte). Lives here, not in the component:
+   the `works-` prefix is on the PurgeCSS safelist (vite.config.ts), scoped names are not. */
+.works-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 26px;
+	margin-top: 28px;
+}
+.works-filters a,
+.works-filters .off {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	border-bottom: 1px solid transparent;
+	font-family: var(--sans);
+	font-size: 14px;
+	letter-spacing: 0.04em;
+	color: var(--ink-3);
+	text-decoration: none;
+}
+.works-filters [lang='en'] {
+	font-family: var(--mono);
+	font-size: 10px;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	margin-left: 6px;
+}
+.works-filters a:hover {
+	color: var(--oxblood);
+}
+.works-filters a.on {
+	color: var(--ink);
+	border-bottom-color: var(--oxblood);
+}
+.works-filters .off {
+	color: #a59d94;
+}
+
 .art-empty {
 	font-family: var(--serif);
 	font-style: italic;
