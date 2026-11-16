@@ -166,8 +166,9 @@ snapshot build (157 pages), browser at 1360 px, no sideways scroll at 390 px.
   (`home.closing`).
 - **Works (changed 2026-11-16, owner's call):** the original `/gallery` and `/sketch` pages
   stay as they were (`WorksGrid`, minimal canvas, works → note → title last). The closing
-  title block is now `WorksFoot.svelte`: 作品 title + the artist's fixed filter list, at the
-  foot of both pages. 手稿 = `/sketch`; every other filter is a view of `/gallery`
+  block keeps its element and classes (`header.section-head--footer`); `WorksFoot.svelte`
+  fills it with the 作品 title + the artist's fixed filter list (styles: `portfolio.css` ›
+  ART ROUTES, `.works-filters`). 手稿 = `/sketch`; every other filter is a view of `/gallery`
   (`?f=<key>`, filtered in place, page returns to the top). Size filters read the `size` text
   (號 groups, `$lib/works-filter.ts`) and stay switched off while the CMS has no sizes. The
   grid-style `/works` index tried first was dropped (`_redirects` sends it to `/gallery`).
@@ -528,6 +529,12 @@ six months, planned exit to Vultr. Nothing provisioned yet; roadmap under Open. 
   environment; site-side values in Netlify env.
 
 ### Open / to-do
+
+- **2026-11-16:** PurgeCSS runs after Vite names the CSS file, so two builds can give the
+  **same file name with different content** (seen on `next-ui`: `.art-note` was purged in one
+  build, kept in the next, name unchanged). `/_app/immutable/*` is cached for a year, so a
+  browser can keep the wrong copy. `art-` is now safelisted in `vite.config.ts`; the real fix
+  (hash after purge, or drop the purge plugin with Tailwind) is still open.
 
 **Server roadmap — (O) owner, (A) agent, in order. Nothing started as of 2026-09-08.**
 
