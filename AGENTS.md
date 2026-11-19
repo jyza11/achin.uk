@@ -39,7 +39,9 @@ Part 2 — Design decisions, by category: [Guideline] Art direction · [Guidelin
 
 ```bash
 npm install          # first time
-npm run dev          # Vite dev server :5173
+npm run dev          # PocketBase :8090 + Vite dev server :5173 in one command (scripts/with-cms.mjs)
+npm run dev:site     # Vite only, no CMS: the site falls back to the content snapshot
+npm run preview:cms  # PocketBase + `vite preview` of the last build (to try /admin against a build)
 npm run check        # svelte-check — expect 0 errors (4 a11y warnings in orphaned DonationCard are known)
 npm run build        # adapter-netlify build — must pass before commit
 npm run lint         # prettier --check + eslint — must pass before commit (npm run format fixes style)
@@ -48,15 +50,21 @@ node scripts/seed-dev.mjs   # dev only: one painting + /about text into a runnin
 
 **CMS backend (local dev):** the PocketBase binary lives at `pocketbase/pocketbase` (git-ignored;
 download the darwin_arm64 release matching `pocketbase/pb_migrations/` — v0.40.3 as of 2026-09-06 —
-and verify its sha256 against the release `checksums.txt`). Run it via the `pocketbase` entry in
-`.claude/launch.json` (= `./pocketbase/pocketbase serve --http=127.0.0.1:8090 --dir=./pocketbase/pb_data
---migrationsDir=./pocketbase/pb_migrations --hooksDir=./pocketbase/pb_hooks`). Dashboard:
+and verify its sha256 against the release `checksums.txt`). **`npm run dev` starts it with the
+site (2026-11-19, `scripts/with-cms.mjs`):** it reuses a PocketBase already answering on :8090
+and leaves it running; otherwise it starts `pocketbase/pocketbase` and stops it with the site
+(Ctrl+C, a signal, or the launching npm going away). In a git worktree with no binary it uses
+the main checkout's `pocketbase/` folder (binary, data, migrations, hooks). It sets
+`PUBLIC_PB_URL` for the site itself, so `.env` does not matter, and never passes
+`NETLIFY_BUILD_HOOK` to the local CMS. Overrides: `PB_ADDR`, `PB_BIN`, `PB_DATA`. PocketBase
+alone: `./pocketbase/pocketbase serve --http=127.0.0.1:8090 --dir=./pocketbase/pb_data
+--migrationsDir=./pocketbase/pb_migrations --hooksDir=./pocketbase/pb_hooks`. Dashboard:
 `http://127.0.0.1:8090/_/`. Migrations in `pb_migrations/` apply on start and **are the schema of
 record — commit them; never edit collections only in the dashboard.** Hooks in `pb_hooks/`
 (media pipeline) hot-reload on change; each handler runs in its own VM, so shared code lives in
 `pb_hooks/lib/*.js` and is `require()`d inside the handler. Dev superuser credentials: `pocketbase/.env.dev` (git-ignored;
 create with `./pocketbase/pocketbase superuser upsert <email> <password> --dir=./pocketbase/pb_data`).
-The site reads `PUBLIC_PB_URL` from `.env` (copy `.env.example`).
+`dev:site`, `build` and `export-content` read `PUBLIC_PB_URL` from `.env` (copy `.env.example`).
 
 **After `npx sv migrate …` or any major dependency bump:**
 `rm -rf node_modules package-lock.json && npm install`. The migrate tool edits `package.json`

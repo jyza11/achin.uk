@@ -26,28 +26,38 @@ cp .env.example .env          # PUBLIC_PB_URL=http://127.0.0.1:8090
 **CMS (PocketBase).** Download the release for your OS from
 [pocketbase/pocketbase releases](https://github.com/pocketbase/pocketbase/releases) — the version
 the schema was written against is in `AGENTS.md` › Commands — verify the sha256 against the
-release's `checksums.txt`, and put the binary at `pocketbase/pocketbase`. Then:
+release's `checksums.txt`, and put the binary at `pocketbase/pocketbase`. Then create your login
+once:
 
 ```bash
 ./pocketbase/pocketbase superuser upsert you@example.com <password> --dir=./pocketbase/pb_data
+```
+
+**Site and CMS.** One command starts both:
+
+```bash
+npm run dev                    # PocketBase :8090 + the site at http://localhost:5173 — Ctrl+C stops both
+npm run dev:site               # the site alone
+npm run preview:cms            # PocketBase + a preview of the last `npm run build`
+node scripts/seed-dev.mjs      # optional: one sample painting + the /about text (reads pocketbase/.env.dev)
+```
+
+`npm run dev` reuses a PocketBase that is already running. Dashboard: <http://127.0.0.1:8090/_/>.
+Collections are created automatically from `pocketbase/pb_migrations/` on first start;
+`pocketbase/pb_hooks/` holds the image pipeline (originals kept private, a 2400 px web copy served
+to the site) and the Netlify rebuild trigger.
+
+PocketBase alone (for example on the server, where the rebuild trigger belongs — `npm run dev`
+never passes `NETLIFY_BUILD_HOOK` on):
+
+```bash
 # NETLIFY_BUILD_HOOK=...        optional: Netlify build hook URL — content edits trigger a rebuild when set
 # REBUILD_QUIET_SECONDS=120     optional: seconds of no edits before the rebuild fires (default 120)
 ./pocketbase/pocketbase serve --http=127.0.0.1:8090 --dir=./pocketbase/pb_data --migrationsDir=./pocketbase/pb_migrations --hooksDir=./pocketbase/pb_hooks
 ```
 
-Dashboard: <http://127.0.0.1:8090/_/>. Collections are created automatically from
-`pocketbase/pb_migrations/` on first start; `pocketbase/pb_hooks/` holds the image pipeline
-(originals kept private, a 2400 px web copy served to the site) and the Netlify rebuild trigger.
-
-**Site.** In a second terminal:
-
-```bash
-npm run dev                    # http://localhost:5173
-node scripts/seed-dev.mjs      # optional: one sample painting + the /about text (reads pocketbase/.env.dev)
-```
-
-The site works without the CMS running — it falls back to the committed content snapshot in
-`src/lib/content/` (see below).
+The site also works without the CMS (`npm run dev:site`): it falls back to the committed content
+snapshot in `src/lib/content/` (see below).
 
 ## Editing content
 
