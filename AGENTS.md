@@ -155,8 +155,8 @@ Achin to supply real titles/medium/size/year); frame mat colour
 
 1. **Prerender + rebuild trigger — built 2026-09-14** (see Deployment › Open). Left: the server
    env vars and the Netlify build hook, which belong to step 2.
-2. **Deploy** — owner with the VPS session: server, `netlify.toml` from `master`, Cloudflare,
-   launch-day DNS. Static site can go live before the backend.
+2. **Deploy the CMS** — phases 1–2 in Part 2 › Deployment › Open (phase 1 started 2026-11-25;
+   the static site is already live).
 3. Achin's `users` account; his first edit on his iPhone is the CMS acceptance test.
 4. **Contact form** → Netlify Forms (email `aeicafe@gmail.com` + Instagram `@achin.tw` set 2026-10-24).
 5. **Styling approach decision** (options researched 2026-09-12: plain CSS + scoped styles +
@@ -344,8 +344,8 @@ direction (its rule governs the media pipeline below).
 
 - **Stack:** SvelteKit on Netlify (unchanged) + **PocketBase** (open-source Go binary: SQLite +
   auth + file storage + REST API + built-in admin dashboard) self-hosted behind Caddy
-  (auto-HTTPS) + **Cloudflare free** in front (Gandi stays registrar; nameservers → Cloudflare:
-  CDN caching, AI-crawler blocking, hides the origin IP).
+  (auto-HTTPS). No CDN in front of it: pages and images reach visitors from Netlify (fix A,
+  Part 2 › Deployment), so the server only handles editing and the build.
 - **Database: SQLite** (embedded). Postgres only if multi-artist scale arrives. Backup = nightly
   cron copying the DB file + uploads off-box, plus a tested restore.
 - **Day-1 CMS:** PocketBase's built-in dashboard — the artist edits/uploads immediately, zero
@@ -363,9 +363,9 @@ direction (its rule governs the media pipeline below).
   **Hardened 2026-09-08:** "processed" requires the `_web` marker **and** a non-empty
   `original` (the marker alone let a same-named artist upload skip the pipeline); a failed
   derivative sets the row to `draft` and logs the failure, so full resolution is never public.
-- **Protection layers:** (1) full resolution never published; (2) Cloudflare AI-bot blocking +
-  hotlink protection; (3) robots.txt AI blocks + noai meta + Content Signals (legal groundwork
-  under EU/UK TDM rules); (4) C2PA Content Credentials later. Nothing prevents copying a
+- **Protection layers:** (1) full resolution never published; (2) robots.txt AI blocks + noai
+  meta + Content Signals (legal groundwork under EU/UK TDM rules); (3) C2PA Content Credentials
+  later. No bot blocking at the edge since Cloudflare was dropped (2026-11-17). Nothing prevents copying a
   displayed image — these limit what can be taken and make ownership provable.
 - **SEO rule:** all runtime fetches **server-side** (`+page.server.ts` load) so crawlers get full
   HTML; plus sitemap.xml, robots.txt, per-page `<svelte:head>`, JSON-LD `VisualArtwork`,
@@ -418,7 +418,7 @@ artist complains.
 **What changed since v1 (Supabase):** the owner's review (2026-09-01→03) made learning a
 first-class constraint (self-hosting teaches the Linux/TLS/auth/backup skills a managed platform
 hides); idle VPS capacity already exists (zero marginal cost); media ≠ business data (opposite
-serving needs — the private/public split and Cloudflare edge do the media work); and v1 had
+serving needs — the private/public split and Netlify's CDN do the media work); and v1 had
 omitted Supabase's 7-day free-tier auto-pause, which would have taken the data down in a quiet
 week.
 
@@ -435,7 +435,7 @@ week.
 | Credential blast radius | GitHub token = **code write**                | data only                                | data only                          |
 
 **Known risks, accepted:** you are the uptime (mitigated by the Netlify frontend staying up +
-content snapshot + Cloudflare cache); PocketBase is pre-1.0 (pin, back up before upgrades, read
+content snapshot + images built into the site); PocketBase is pre-1.0 (pin, back up before upgrades, read
 changelogs); SQLite single-writer ceiling (irrelevant at one-artist scale; outgrow-path is
 Postgres); server compromise (hardening checklist is part of deployment).
 
@@ -444,79 +444,76 @@ Cara / Kin.art bundle it only on their own platforms. Composed here from parts.
 
 ## [Platform] Deployment — where things run
 
-**Status:** server chosen **2026-09-08** — AWS EC2 `t4g.micro` in Tokyo on Free-plan credits for
-six months, planned exit to Vultr. Nothing provisioned yet; roadmap under Open. Launch does
-**not** wait for the CMS: the static build can go live first and PocketBase joins when ready.
+**Status (2026-11-25):** the plan of 2026-11-17 stands. Phase 1 (protect) is in progress:
+`deploy/cloud-init.yaml` v2 is done and tested. A server was launched in Sydney on 2026-11-24,
+before v2 existed. Nothing is public yet (no `api` DNS record).
 
 ### Decisions
 
 - **Frontend:** Netlify, `adapter-netlify` (`edge:false`, `split:false`), deploys from branch
-  `master` (verified 2026-10-22). Env var `PUBLIC_PB_URL` points the site at the backend. **Function region stays
-  US-East** (region choice is a Pro-plan feature): every SSR page pays one US→Tokyo round trip
-  (~180 ms) — only `/admin` now: the public routes are prerendered (built 2026-09-14) and served
-  from the CDN with no function call.
-- **Backend host (2026-09-08):** AWS EC2 **`t4g.micro`** (2 vCPU Graviton ARM, 1 GB), region
-  `ap-northeast-1` Tokyo, Ubuntu 24.04 arm64, 20 GB gp3, Elastic IP, **CPU credit mode
-  `standard`** (never `unlimited` — load is upload bursts then idle; standard caps the bill).
-  ~$14/month all-in (~$8 instance + $3.65 IPv4 + ~$2 disk) ≈ $84 for six months, paid from the
-  $100–200 Free-plan credits. PocketBase **`linux_arm64` v0.40.3, pinned**, as a systemd service
-  behind **Caddy from its official apt repo** (native systemd, not Docker — fewer moving parts on
-  a 1 GB box; Docker is installed only for later services) on `api.achin.uk`.
-  **Hard deadline:** the Free plan closes the account six months after creation or at $0
-  credits, with a 90-day retention grace. **Month-5 checkpoint:** migrate to Vultr Tokyo
-  `vhp-1c-2gb-amd` ($12; ~1 h: copy `pb_data/`, switch DNS) or "Upgrade Plan" to Paid (credits
-  still apply). Why AWS over an idle VPS: credits are use-or-lose, it keeps $72 in the owner's
-  pocket, and EC2/IAM/VPC/Bedrock is the CV platform; the migration is cheap by design.
-  Rejected: Contabo (24-month lock-in), Oracle Always Free (reclaims idle instances — exactly
-  this box's profile), GCP/Azure (IPv4 + egress ≈ 2× the price).
-- **Provisioning is code:** `deploy/cloud-init.yaml` (committed) creates the admin user with the
-  owner's key, disables password SSH, adds a 2 GB swapfile, installs ufw + fail2ban +
-  unattended-upgrades + Docker, and installs the PocketBase unit + Caddy compose. A reclaimed or
-  replaced box is rebuilt from that file.
-- **Firewall = AWS Security Group** (primary): 22 from the owner's IP only; 80/443 from
-  Cloudflare IP ranges only — possible because this box serves nothing outside Cloudflare. ufw
-  default-deny stays as defence in depth.
-- **DNS:** Gandi stays registrar; nameservers → **Cloudflare free**, proxy on: CDN cache,
-  AI-crawler blocking, origin IP hidden. Switch DNS on launch day; until then the Netlify preview
-  URL is the test site.
-- **Backups:** PocketBase's built-in scheduled backup → **Cloudflare R2** (free: 10 GB, no
-  egress) — **off-AWS on purpose**: an in-AWS bucket dies with the account. Daily, keep 14,
-  **one restore drill before launch**.
-- **Cost guard:** AWS Budgets alarm at $150 credits consumed. The five credit tasks are done in
-  week 1; the RDS instance is terminated the moment its task is complete.
-- **Monitoring:** launch with a free external ping on `/api/health` to the owner's email;
-  self-hosted Uptime Kuma later.
-- **Secrets:** never in the repo — PocketBase admin + SMTP + R2 credentials live in the server
-  environment; site-side values in Netlify env.
+  `master` (verified 2026-10-22). Env var `PUBLIC_PB_URL` points the site at the backend. The
+  function region stays US-East (choosing one is a Pro-plan feature); only `/admin` and `/q/*`
+  use the function, because the six public routes are prerendered.
+- **Images (fix A, 2026-11-17):** every Netlify build runs the CMS export, then builds the pages
+  and images from it, so visitors never touch the server; it serves only Achin's editing and
+  the build. This replaces the Cloudflare image cache of the September plan.
+- **Backend host (2026-11-21):** AWS EC2 is production; Vultr is the owner's security lab. The
+  account's region is fixed to Sydney `ap-southeast-2` (moving it is irreversible); with fix A
+  only editing feels the distance (~0.1 s a request). **`t4g.small`** (arm64, 2 GB; free trial
+  to 2026-12-31), Ubuntu 24.04, 20 GiB gp3 encrypted, termination protection, IMDSv2 only (hop
+  limit 1), CPU credits `standard`, no IAM role, Elastic IP, IPv6 on. PocketBase **0.40.6
+  pinned** as a systemd service on 127.0.0.1:8090 behind **Caddy from its official apt repo**
+  on `api.achin.uk`. No Docker.
+- **Provisioning is code:** `deploy/cloud-init.yaml` v2 (2026-11-25) builds the whole box: user
+  `achin` (key only, sudo), sshd hardening in `00-hardening.conf`, 2 GB swap, ufw + fail2ban +
+  unattended-upgrades (Caddy included), PocketBase (sha256 pinned, arm64 or amd64), Caddy.
+  `runcmd` runs one script, `/usr/local/sbin/achin-provision.sh`, which stops at the first
+  failed step (cloud-init then reports an error) and logs to `/var/log/achin-provision.log`.
+  Test it before a launch in a throwaway machine: `orb create --isolated -c <user-data>
+  ubuntu:noble <name>`, then `cloud-init status --wait --long` inside (2026-11-25: everything
+  passed except swap, which containers can't start). A broken box is replaced, never hand-fixed.
+- **Superuser never reachable from the internet:** Caddy answers 404 for the dashboard and every
+  superuser-only route (by name and by the fixed ID `pbc_3142635823`), plus collection
+  management, settings, backups, logs, crons and batch. Tested with case and %-encoding tricks.
+  PocketBase alone accepts `_SUPERUSERS`, so the Caddy rule carries the load until the phase 1
+  hook adds a second layer. The dashboard is used through `ssh -N -L 18090:127.0.0.1:8090`.
+- **Firewall:** AWS security group: 22 from the owner's IP only; 80/443 open (IPv4 and IPv6).
+  ufw default-deny as defence in depth.
+- **DNS:** Gandi registrar, Netlify DNS. `api` gets an A record (Elastic IP) and an AAAA record.
+  No Cloudflare (dropped 2026-11-17).
+- **Backups:** PocketBase's daily backup → **Cloudflare R2** (off-AWS on purpose: an in-AWS
+  bucket dies with the account), keep 14, one restore drill before Achin starts.
+- **Deploys:** Netlify builds from GitHub `master` once linked (phase 2); CLI deploys from the
+  Mac stop then. Deploy previews and branch deploys off.
+- **Monitoring:** a free external ping on `/api/health` at launch; self-hosted Uptime Kuma later.
+- **Secrets:** never in the repo or the user data. The build hook URL lives in
+  `/etc/pocketbase/env` (root-only), the R2 keys in PocketBase's settings, site values in
+  Netlify env.
 
 ### Open / to-do
 
-**Server roadmap — (O) owner, (A) agent, in order. Nothing started as of 2026-09-08.**
+**Phase 1 — Protect (agents; nothing goes public before it's done):**
 
-1. (O) AWS account on the Free plan, region Tokyo; MFA on root; an IAM user for daily work. Do
-   the five credit tasks (terminate RDS straight after); set the $150 Budgets alarm. Confirm
-   Bedrock is usable on the plan — if not, upgrade to Paid on day one.
-2. (O) Cloudflare account; add `achin.uk`; nameservers at Gandi → Cloudflare (DNS-only until
-   launch). Create the R2 bucket + an API token for backups.
-3. (A) **Done 2026-09-08:** `deploy/cloud-init.yaml` + `deploy/README.md` (launch parameters,
-   SG rules with Cloudflare ranges, EIP, first-login checks). Schema-validated; **not yet booted
-   on real hardware** — the first launch (step 4) is the test.
-4. (O) Launch the instance from the console with that user-data; attach the EIP; send the IP.
-5. (A) Push `pb_migrations/` + `pb_hooks/` + local `pb_data/` (182 MB); start the service;
-   Caddy site for `api.achin.uk`; Cloudflare A record (proxied); prove `/api/health` over HTTPS.
-6. (A) Schedule backups to R2. (A+O) Restore drill: pull one backup, run it locally, open the
-   dashboard.
-7. (A) Netlify: `PUBLIC_PB_URL=https://api.achin.uk` in the site env; redeploy; `curl` all six
-   routes. (`netlify.toml` **done 2026-09-14** — see below.)
-8. (O) Create Achin's `users` account. His first real edit is the acceptance test.
-9. (O+A) Launch day: `achin.uk` → Netlify in Cloudflare DNS; external uptime ping on; **put the
-   month-5 date in the calendar.**
-10. (O) Netlify › Build hooks → create "PocketBase content change" on `deploy`; (A) install its
-    URL in `/etc/pocketbase/env` on the box (`deploy/README.md` §5.4 — plumbing **done
-    2026-09-14**, value empty until the hook exists). Uptime Kuma after launch.
+1. ✅ cloud-init v2 (2026-11-25).
+2. Migration: `original` hidden and blocked for visitors; a server-only processed-file field,
+   filled for every work; AVIF and HEIC out of `image`; users can't change their own `role`;
+   rate limits on; trusted proxy header `X-Forwarded-For`; batch stays disabled.
+3. Hooks: the pipeline checks the new field, not the filename; a failed resize moves the raw
+   file into `original`; superuser logins that came through Caddy are refused.
+4. `/admin`: AVIF out of the file picker and its message; Chinese messages for 429 and 503.
+5. Fix A in `netlify.toml` (export, then build).
+6. PocketBase 0.40.6 on the Mac; re-run the backend checks.
+7. Runbook v2: `deploy/README.md` still describes the September plan. Remove the pasted command
+   from the local `.env`.
 
-**Exit path:** Vultr Tokyo (account exists). The current Vultr box is a client's staging and is
-not shared; its verified state (2026-09-08) is in git history.
+**Phase 2 — Launch the CMS (owner + agent):** relaunch the server from v2 (the 2026-11-24
+instance predates it); Elastic IP; `api` DNS; copy the CMS data with every local PocketBase
+stopped; through the tunnel, a new superuser and Achin's account, then delete the dev superuser
+and the test editor; R2 backups and a restore drill; Netlify linked to GitHub, build hook on the
+server; first CMS build, then `REQUIRE_CMS_BUILD=1`. Done when Achin's first edit on his iPhone
+is live in about 5 minutes.
+
+**Vultr:** the existing box is a client's staging. Never share it.
 
 **Site, before launch (found 2026-09-07):**
 - **Prerender — BUILT 2026-09-14.** `src/routes/+layout.ts` sets `prerender = true`; the six
@@ -533,11 +530,12 @@ not shared; its verified state (2026-09-08) is in git history.
   Edit → live ≈ quiet period + build (about 3–5 min). Server-side setup owed by the VPS session:
   set `NETLIFY_BUILD_HOOK` (secret, from Netlify › Build hooks) and optionally
   `REBUILD_QUIET_SECONDS` in PocketBase's environment; `PUBLIC_PB_URL` on Netlify = the public
-  API URL; make sure the Netlify build machine can reach it. Images stay on the API host behind
-  Cloudflare (decided 2026-09-14; revisit only if first views are slow).
+  API URL; make sure the Netlify build machine can reach it. Images: built into the site by
+  fix A (Decisions above).
 - **`netlify.toml` — DONE 2026-09-14** (VPS session): master's file taken, nothing else from
-  `master`; CSP `connect-src` includes `api.achin.uk` + Google Fonts origins; `X-Robots-Tag:
-  noindex` on `/admin` and `/admin/*`; HTML `max-age=0, must-revalidate`, `/_app/immutable/*`
+  `master`; CSP part 1 only (no `connect-src`); `X-Robots-Tag:
+  noindex` rules for `/admin` that never arrive, because the function serves `/admin` (checked
+  live 2026-11-25); HTML `max-age=0, must-revalidate`, `/_app/immutable/*`
   immutable; `NODE_VERSION` 22 (20 is EOL). **Found by the build:** adapter-netlify rejects
   `[[redirects]]` in `netlify.toml` — master's file would have failed every deploy; the rules
   live in `_redirects` at the repo root. `REQUIRE_CMS_BUILD=1` goes in the Netlify UI once the
@@ -559,7 +557,8 @@ not shared; its verified state (2026-09-08) is in git history.
 - **A11y:** every `.work` has `aria-label="View {title}"` that doesn't contain its visible text
   (the `01 / 70` counter) — Lighthouse `label-content-name-mismatch`. (The 1.18 contrast bug of
   `.section-title em` on the dark band went away with the band, `9a85e10`.)
-- ~~`/admin` `noindex` header~~ — done 2026-09-14 in `netlify.toml`.
+- **`/admin` has no `noindex` header and no CSP live** (checked 2026-11-25): `netlify.toml`
+  headers don't reach function responses. Set them in the app (a server hook) — after launch.
 
 ## [Later] Business features — donations, sales, currency
 
