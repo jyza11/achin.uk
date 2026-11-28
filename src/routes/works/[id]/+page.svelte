@@ -1,25 +1,54 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import BiText from '$lib/components/BiText.svelte';
+	import {
+		HTML_LANG,
+		labelled,
+		langAttr,
+		langOf,
+		localize,
+		mediumLabel,
+		t,
+		ui,
+		workTitle
+	} from '$lib/i18n';
 	import { lightboxStore } from '$lib/stores/lightbox';
 
 	// One work: the picture (click = zoom), its facts, its story, then three quiet actions.
 	// Price, framing and shipping are not in the CMS yet, so the page says "on request"
 	// instead of showing a number nobody set.
 	let { data } = $props();
+	const lang = $derived(langOf(page.url.pathname));
 	const work = $derived(data.work);
+	const title = $derived(workTitle(work, lang));
+	// The title in the other language as a small second line, the way a museum label keeps
+	// an original title.
+	const other = $derived(lang === 'zh' ? ('en' as const) : ('zh' as const));
+	const otherTitle = $derived(
+		title.lang === lang ? (other === 'en' ? work.titleEn : work.titleZh) : ''
+	);
 	const story = $derived({ zh: work.descriptionZh, en: work.descriptionEn });
 	const facts = $derived(
 		[
-			{ zh: '媒材', en: 'Medium', v: work.medium },
-			{ zh: '尺寸', en: 'Size', v: work.size },
-			{ zh: '年份', en: 'Year', v: work.year },
-			{ zh: '標價', en: 'Price', v: work.sold ? '已售出 · Sold' : '洽詢 · On request' }
+			{ label: { zh: '媒材', en: 'Medium' }, v: mediumLabel(work.medium, lang) },
+			{ label: { zh: '尺寸', en: 'Size' }, v: work.size },
+			{ label: { zh: '年份', en: 'Year' }, v: work.year },
+			{ label: { zh: '標價', en: 'Price' }, v: t(work.sold ? ui.sold : ui.onRequest, lang) }
 		].filter((f) => f.v)
 	);
+	const text = {
+		actions: { zh: '這件作品', en: 'This work' },
+		collect: { zh: '收藏', en: 'Collect' },
+		bid: { zh: '競標', en: 'Bid' },
+		sponsor: { zh: '贊助', en: 'Sponsor' },
+		others: { zh: '其他作品', en: 'Other works' }
+	};
+	const prev = $derived(workTitle(data.prev, lang));
+	const next = $derived(workTitle(data.next, lang));
 </script>
 
 <svelte:head>
-	<title>{work.title} — 阿晉 Achin</title>
+	<title>{title.text} — {t(ui.site, lang)}</title>
 </svelte:head>
 
 <article class="band detail">
@@ -27,22 +56,24 @@
 		type="button"
 		class="pic"
 		onclick={() => lightboxStore.open([work], 0)}
-		aria-label={`放大 Zoom: ${work.title}`}
+		aria-label={labelled(t(ui.zoom, lang), title.text, lang)}
 	>
-		<img src={work.src} alt={work.alt} />
+		<img src={work.src} alt={title.text} />
 	</button>
 
 	<div class="side">
-		<a class="back" href="/gallery">← 作品 <span lang="en">Works</span></a>
+		<a class="back" href={localize('/gallery', lang)}>← {t(ui.nav.works, lang)}</a>
 		<h1>
-			{work.titleZh || work.titleEn}
-			{#if work.titleZh && work.titleEn}<span class="title-en" lang="en">{work.titleEn}</span>{/if}
+			<span lang={langAttr(title.lang, lang)}>{title.text}</span>
+			{#if otherTitle && otherTitle !== title.text}<span class="title-en" lang={HTML_LANG[other]}
+					>{otherTitle}</span
+				>{/if}
 		</h1>
 
 		<dl>
 			{#each facts as f}
 				<div>
-					<dt>{f.zh} <span lang="en">{f.en}</span></dt>
+					<dt>{t(f.label, lang)}</dt>
 					<dd>{f.v}</dd>
 				</div>
 			{/each}
@@ -52,16 +83,20 @@
 			<div class="story"><BiText text={story} /></div>
 		{/if}
 
-		<nav class="acts" aria-label="這件作品 This work">
-			<a href="/contact">收藏 <span lang="en">Collect</span></a>
-			<a href="/bidding">競標 <span lang="en">Bid</span></a>
-			<a href={`/sponsorship?work=${work.id}`}>贊助 <span lang="en">Sponsor</span></a>
+		<nav class="acts" aria-label={t(text.actions, lang)}>
+			<a href={localize('/contact', lang)}>{t(text.collect, lang)}</a>
+			<a href={localize('/bidding', lang)}>{t(text.bid, lang)}</a>
+			<a href={`${localize('/sponsorship', lang)}?work=${work.id}`}>{t(text.sponsor, lang)}</a>
 		</nav>
 	</div>
 
-	<nav class="pager" aria-label="其他作品 Other works">
-		<a href={`/works/${data.prev.id}`}>← {data.prev.title}</a>
-		<a href={`/works/${data.next.id}`}>{data.next.title} →</a>
+	<nav class="pager" aria-label={t(text.others, lang)}>
+		<a href={localize(`/works/${data.prev.id}`, lang)} lang={langAttr(prev.lang, lang)}
+			>← {prev.text}</a
+		>
+		<a href={localize(`/works/${data.next.id}`, lang)} lang={langAttr(next.lang, lang)}
+			>{next.text} →</a
+		>
 	</nav>
 </article>
 
@@ -170,13 +205,6 @@
 			color 0.2s ease,
 			border-color 0.2s ease,
 			padding 0.2s ease;
-	}
-	.acts a [lang='en'] {
-		font-family: var(--mono);
-		font-size: 11px;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--ink-3);
 	}
 	.acts a:hover {
 		color: var(--oxblood);

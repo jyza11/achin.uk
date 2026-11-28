@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import DemoNote from '$lib/components/DemoNote.svelte';
+	import { langAttr, langOf, localize, t, ui, workTitle } from '$lib/i18n';
 	import { isMultiPanel } from '$lib/works-filter';
 
 	// PREVIEW ONLY — no bids are taken and no money moves. Every painting is a lot. The two
 	// opening prices are the artist's display figures for this preview, not real prices; the
 	// real prices and auction times are still to be set.
 	let { data } = $props();
+	const lang = $derived(langOf(page.url.pathname));
 	const OPENING = { single: 8800, multi: 18800 };
 	const nt = (n: number) => `NT$${n.toLocaleString('en-US')}`;
 	const lots = $derived(
@@ -23,35 +26,41 @@
 			en: 'A bid in the last 5 minutes extends the closing time by 5 minutes.'
 		}
 	];
+	const text = {
+		lot: { zh: '拍品', en: 'Lot' },
+		opening: { zh: '展示起標價', en: 'Preview opening bid' },
+		notify: { zh: '想在開放時收到通知？', en: 'Want to hear when bidding opens?' }
+	};
 </script>
 
 <svelte:head>
-	<title>競標 · Bidding — 阿晉 Achin</title>
+	<title>{t(ui.nav.bidding, lang)} — {t(ui.site, lang)}</title>
 </svelte:head>
 
 <section class="band">
 	<header class="page-head">
-		<h1 class="section-title">競標<span class="title-en" lang="en">Bidding</span></h1>
-		<DemoNote zh="競標即將開放 · 目前為展示" en="Opening soon · Preview only" />
+		<h1 class="section-title">{t(ui.nav.bidding, lang)}</h1>
+		<DemoNote text={ui.previewOnly} />
 	</header>
 
 	<ul class="rules">
 		{#each rules as r}
-			<li>{r.zh}<span lang="en">{r.en}</span></li>
+			<li>{t(r, lang)}</li>
 		{/each}
 	</ul>
 
 	<ul class="lots">
 		{#each lots as { work, lot, opening } (work.id)}
+			{@const title = workTitle(work, lang)}
 			<li>
-				<a href={`/works/${work.id}`}>
-					<div class="thumb"><img src={work.src} alt={work.alt} loading="lazy" /></div>
+				<a href={localize(`/works/${work.id}`, lang)}>
+					<div class="thumb"><img src={work.src} alt={title.text} loading="lazy" /></div>
 					<div class="row">
-						<span class="lot">Lot {lot}</span>
-						<span class="t">{work.titleZh || work.titleEn}</span>
+						<span class="lot">{t(text.lot, lang)} {lot}</span>
+						<span class="t" lang={langAttr(title.lang, lang)}>{title.text}</span>
 					</div>
 					<div class="row price">
-						<span>展示起標價 <span lang="en">Preview opening</span></span>
+						<span>{t(text.opening, lang)}</span>
 						<span class="n">{nt(opening)}</span>
 					</div>
 				</a>
@@ -60,8 +69,8 @@
 	</ul>
 
 	<div class="page-cta">
-		<p>想在開放時收到通知？<span lang="en">Want to hear when bidding opens?</span></p>
-		<a href="/contact">聯絡 · Contact →</a>
+		<p>{t(text.notify, lang)}</p>
+		<a href={localize('/contact', lang)}>{t(ui.nav.contact, lang)} →</a>
 	</div>
 </section>
 
@@ -82,14 +91,6 @@
 		font-family: var(--serif);
 		font-size: 19px;
 		color: var(--ink);
-	}
-	.rules [lang='en'],
-	.page-cta [lang='en'] {
-		display: block;
-		font-style: italic;
-		font-size: 16px;
-		color: var(--ink-3);
-		margin-top: 2px;
 	}
 	.lots {
 		list-style: none;

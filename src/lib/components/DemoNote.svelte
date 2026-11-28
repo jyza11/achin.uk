@@ -1,9 +1,14 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { langOf, t } from '$lib/i18n';
+	import type { Bi } from '$lib/text';
+
 	// One quiet line that says a service is shown but not open yet (no real payment).
-	let { zh, en }: { zh: string; en: string } = $props();
+	let { text }: { text: Bi } = $props();
+	const lang = $derived(langOf(page.url.pathname));
 </script>
 
-<p class="demo"><span class="dot" aria-hidden="true"></span>{zh} <span lang="en">{en}</span></p>
+<p class="demo"><span class="dot" aria-hidden="true"></span>{t(text, lang)}</p>
 
 <style>
 	.demo {
@@ -24,8 +29,5 @@
 		border-radius: 50%;
 		background: currentColor;
 		align-self: center;
-	}
-	[lang='en'] {
-		color: var(--ink-3);
 	}
 </style>

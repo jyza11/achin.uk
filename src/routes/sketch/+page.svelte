@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import WorksGrid from '$lib/components/WorksGrid.svelte';
 	import BiText from '$lib/components/BiText.svelte';
 	import WorksFoot from '$lib/components/WorksFoot.svelte';
+	import { langOf, t, ui } from '$lib/i18n';
 	import { bi } from '$lib/text';
 
 	// Works come from PocketBase via +page.server.ts (local fallback when it's down).
 	let { data } = $props();
+	const lang = $derived(langOf(page.url.pathname));
 	let sketchWorks = $derived(data.works);
 	// No fallback copy on purpose: the note shows only once a `sketch.note` row exists
 	// with the artist's own words — the site never invents his text.
@@ -22,15 +25,13 @@
 </script>
 
 <svelte:head>
-	<title>手稿 · Sketches — 阿晉 Achin</title>
+	<title>{t(ui.sketches, lang)} — {t(ui.site, lang)}</title>
 </svelte:head>
 
 <!-- Same reading order as /gallery (portfolio.css › ART ROUTES): works → note → title and filters last. -->
 <section class="band art-band">
 	{#if sketchWorks.length === 0}
-		<p class="art-empty">
-			No sketches to show yet. Publish a sketch in the CMS to populate this page.
-		</p>
+		<p class="art-empty">{t(ui.noWorks, lang)}</p>
 	{:else}
 		<WorksGrid works={sketchWorks} />
 	{/if}

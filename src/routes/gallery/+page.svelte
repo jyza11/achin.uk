@@ -1,15 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import WorksGrid from '$lib/components/WorksGrid.svelte';
 	import BiText from '$lib/components/BiText.svelte';
 	import WorksFoot from '$lib/components/WorksFoot.svelte';
 	import { replaceState } from '$app/navigation';
+	import { langOf, localize, t, ui } from '$lib/i18n';
 	import { bi } from '$lib/text';
 	import { FILTERS, matches, type FilterKey } from '$lib/works-filter';
 
 	// Works come from PocketBase via +page.server.ts (server-side, so crawlers get
 	// full HTML); `data.source` is 'local' when the backend was unreachable.
 	let { data } = $props();
+	const lang = $derived(langOf(page.url.pathname));
 	// The filter list sits at the foot of the page (WorksFoot). Picking one changes the
 	// paintings above, so the page goes back to the top to show them.
 	let active = $state<FilterKey>('all');
@@ -17,7 +20,7 @@
 
 	function pick(key: FilterKey) {
 		active = key;
-		replaceState(key === 'all' ? '/gallery' : `/gallery?f=${key}`, {});
+		replaceState(localize('/gallery', lang) + (key === 'all' ? '' : `?f=${key}`), {});
 		window.scrollTo({ top: 0 });
 	}
 	const note = $derived(
@@ -44,7 +47,7 @@
 </script>
 
 <svelte:head>
-	<title>作品 · Works — 阿晉 Achin</title>
+	<title>{t(ui.nav.works, lang)} — {t(ui.site, lang)}</title>
 </svelte:head>
 
 <!--
@@ -60,9 +63,7 @@
 -->
 <section class="band art-band">
 	{#if galleryWorks.length === 0}
-		<p class="art-empty">
-			No works to show yet. Publish a painting in the CMS to populate this page.
-		</p>
+		<p class="art-empty">{t(ui.noWorks, lang)}</p>
 	{:else}
 		<WorksGrid works={galleryWorks} />
 	{/if}

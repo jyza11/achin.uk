@@ -3,6 +3,8 @@
 	import { get } from 'svelte/store';
 	import { browser } from '$app/environment';
 	import { beforeNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { labelled, langAttr, langOf, localize, t, ui, workTitle } from '$lib/i18n';
 	import { lightboxStore } from '$lib/stores/lightbox';
 
 	// Zoom viewer: the whole painting, never cropped, on a white wall. 100 % = fitted to the
@@ -35,6 +37,8 @@
 	beforeNavigate(() => lightboxStore.close());
 
 	let current = $derived($lightboxStore.works[$lightboxStore.index]);
+	const lang = $derived(langOf(page.url.pathname));
+	const title = $derived(current ? workTitle(current, lang) : { text: '', lang });
 	let percent = $derived(Math.round(scale * 100));
 
 	function reset() {
@@ -204,18 +208,23 @@
 </script>
 
 {#if $lightboxStore.isOpen && current}
-	<div class="zv" role="dialog" aria-modal="true" aria-label={`作品 Artwork: ${current.title}`}>
+	<div
+		class="zv"
+		role="dialog"
+		aria-modal="true"
+		aria-label={labelled(t(ui.viewer.label, lang), title.text, lang)}
+	>
 		<header class="zv-top">
 			<div class="zv-title">
-				<span class="zv-name">{current.title}</span>
-				<a class="zv-link" href={`/works/${current.id}`}>看說明 <span lang="en">Details</span> →</a>
+				<span class="zv-name" lang={langAttr(title.lang, lang)}>{title.text}</span>
+				<a class="zv-link" href={localize(`/works/${current.id}`, lang)}>{t(ui.details, lang)} →</a>
 			</div>
 			<button
 				class="zv-close"
 				type="button"
 				bind:this={closeButton}
 				onclick={() => lightboxStore.close()}
-				aria-label="關閉 Close"
+				aria-label={t(ui.viewer.close, lang)}
 			>
 				✕
 			</button>
@@ -234,13 +243,15 @@
 		>
 			{#if imageError}
 				<div class="zv-error">
-					<p>圖片載入失敗 · <span lang="en">Couldn't load this image.</span></p>
-					<button type="button" onclick={() => (imageError = false)}>重試 Retry</button>
+					<p>{t(ui.viewer.failed, lang)}</p>
+					<button type="button" onclick={() => (imageError = false)}
+						>{t(ui.viewer.retry, lang)}</button
+					>
 				</div>
 			{:else}
 				<img
 					src={current.hires ?? current.src}
-					alt={current.alt}
+					alt={title.text}
 					draggable="false"
 					style:transform={`translate(${tx}px, ${ty}px) scale(${scale})`}
 					onerror={() => (imageError = true)}
@@ -251,7 +262,7 @@
 		<footer class="zv-bar">
 			{#if $lightboxStore.works.length > 1}
 				<button type="button" class="zv-step" onclick={() => lightboxStore.prev()}>
-					← <span>上一件 <span lang="en">Prev</span></span>
+					← <span>{t(ui.viewer.prev, lang)}</span>
 				</button>
 			{/if}
 			<div class="zv-zoom">
@@ -259,19 +270,19 @@
 					type="button"
 					onclick={() => step(-1)}
 					disabled={scale <= MIN}
-					aria-label="縮小 Zoom out">−</button
+					aria-label={t(ui.viewer.zoomOut, lang)}>−</button
 				>
-				<output aria-live="polite" aria-label="縮放比例 Zoom level">{percent}%</output>
+				<output aria-live="polite" aria-label={t(ui.viewer.level, lang)}>{percent}%</output>
 				<button
 					type="button"
 					onclick={() => step(1)}
 					disabled={scale >= MAX}
-					aria-label="放大 Zoom in">+</button
+					aria-label={t(ui.viewer.zoomIn, lang)}>+</button
 				>
 			</div>
 			{#if $lightboxStore.works.length > 1}
 				<button type="button" class="zv-step" onclick={() => lightboxStore.next()}>
-					<span>下一件 <span lang="en">Next</span></span> →
+					<span>{t(ui.viewer.next, lang)}</span> →
 				</button>
 			{/if}
 		</footer>

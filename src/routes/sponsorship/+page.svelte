@@ -1,13 +1,30 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import DemoNote from '$lib/components/DemoNote.svelte';
+	import { langAttr, langOf, localize, t, ui, workTitle } from '$lib/i18n';
 
 	// PREVIEW ONLY — no payment is taken. Two ways in: support the artist, or (from a work's
 	// page, `?work=<id>`) support one painting. The QR code and the amount field are drawn but
 	// switched off until a real payment link exists.
 	let { data } = $props();
+	const lang = $derived(langOf(page.url.pathname));
 	let workId = $state<string | null>(null);
 	const work = $derived(data.works.find((w) => w.id === workId) ?? null);
+	const text = {
+		sponsorWork: { zh: '贊助這件作品', en: 'Sponsor this work' },
+		instead: { zh: '改為贊助藝術家', en: 'Sponsor the artist instead' },
+		sponsorArtist: { zh: '贊助阿晉的創作', en: 'Support Achin’s work' },
+		body: {
+			zh: '也可以贊助某一件作品：在作品頁選「贊助」。',
+			en: 'You can also sponsor one painting: choose “Sponsor” on its page.'
+		},
+		how: { zh: '贊助方式', en: 'How to sponsor' },
+		qr: { zh: 'QR Code 位置，尚未開放', en: 'QR code placeholder, not active yet' },
+		hint: { zh: '掃描後輸入金額即可贊助。', en: 'Scan, enter an amount, and pay.' },
+		amount: { zh: '金額', en: 'Amount' },
+		sponsor: { zh: '贊助', en: 'Sponsor' }
+	};
 
 	onMount(() => {
 		workId = new URLSearchParams(location.search).get('work');
@@ -15,57 +32,43 @@
 </script>
 
 <svelte:head>
-	<title>贊助 · Sponsorship — 阿晉 Achin</title>
+	<title>{t(ui.nav.sponsorship, lang)} — {t(ui.site, lang)}</title>
 </svelte:head>
 
 <section class="band">
 	<header class="page-head">
-		<h1 class="section-title">贊助<span class="title-en" lang="en">Sponsorship</span></h1>
-		<DemoNote zh="贊助即將開放 · 目前為展示" en="Opening soon · Preview only" />
+		<h1 class="section-title">{t(ui.nav.sponsorship, lang)}</h1>
+		<DemoNote text={ui.previewOnly} />
 	</header>
 
 	<div class="grid">
 		<div class="words">
 			{#if work}
-				<p class="lead">
-					贊助這件作品<span lang="en">Sponsor this work</span>
-				</p>
-				<a class="chosen" href={`/works/${work.id}`}>
-					<img src={work.src} alt={work.alt} />
-					<span>{work.title}</span>
+				{@const title = workTitle(work, lang)}
+				<p class="lead">{t(text.sponsorWork, lang)}</p>
+				<a class="chosen" href={localize(`/works/${work.id}`, lang)}>
+					<img src={work.src} alt={title.text} />
+					<span lang={langAttr(title.lang, lang)}>{title.text}</span>
 				</a>
-				<a class="other" href="/sponsorship"
-					>改為贊助藝術家 <span lang="en">Sponsor the artist instead</span></a
-				>
+				<a class="other" href={localize('/sponsorship', lang)}>{t(text.instead, lang)}</a>
 			{:else}
-				<p class="lead">
-					贊助阿晉的創作<span lang="en">Support Achin’s work</span>
-				</p>
-				<p class="body">
-					也可以贊助某一件作品：在作品頁選「贊助」。
-					<span lang="en">You can also sponsor one painting: choose “Sponsor” on its page.</span>
-				</p>
-				<a class="other" href="/gallery">看作品 <span lang="en">View works</span> →</a>
+				<p class="lead">{t(text.sponsorArtist, lang)}</p>
+				<p class="body">{t(text.body, lang)}</p>
+				<a class="other" href={localize('/gallery', lang)}>{t(ui.viewWorks, lang)} →</a>
 			{/if}
 		</div>
 
-		<div class="pay" aria-label="贊助方式 How to sponsor">
-			<div
-				class="qr"
-				role="img"
-				aria-label="QR Code 位置，尚未開放 · QR code placeholder, not active yet"
-			>
+		<div class="pay" aria-label={t(text.how, lang)}>
+			<div class="qr" role="img" aria-label={t(text.qr, lang)}>
 				<span></span><span></span><span></span>
 				<em>QR Code</em>
 			</div>
-			<p class="hint">
-				掃描後輸入金額即可贊助。<span lang="en">Scan, enter an amount, and pay.</span>
-			</p>
+			<p class="hint">{t(text.hint, lang)}</p>
 			<label class="amount">
-				<span>金額 <span lang="en">Amount</span> · NT$</span>
+				<span>{t(text.amount, lang)} · NT$</span>
 				<input type="number" inputmode="numeric" min="0" placeholder="—" disabled />
 			</label>
-			<button type="button" class="btn" disabled>贊助 · Sponsor</button>
+			<button type="button" class="btn" disabled>{t(text.sponsor, lang)}</button>
 		</div>
 	</div>
 </section>
@@ -95,18 +98,6 @@
 		max-width: 30em;
 		margin: 0 0 28px;
 	}
-	.lead [lang='en'],
-	.body [lang='en'],
-	.hint [lang='en'] {
-		display: block;
-		font-style: italic;
-		font-size: 0.8em;
-		color: var(--ink-3);
-		margin-top: 4px;
-	}
-	.lead [lang='en'] {
-		font-size: 0.6em;
-	}
 	.chosen {
 		display: block;
 		max-width: 320px;
@@ -130,13 +121,6 @@
 		color: var(--oxblood);
 		border-bottom: 1px solid currentColor;
 		text-decoration: none;
-	}
-	.other [lang='en'] {
-		font-family: var(--mono);
-		font-size: 10px;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		margin-left: 4px;
 	}
 	.pay {
 		display: grid;

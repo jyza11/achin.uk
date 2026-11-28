@@ -5,7 +5,7 @@
 	"scripts": {
 		"dev": "node scripts/with-cms.mjs",
 		"dev:site": "vite dev",
-		"build": "vite build",
+		"build": "vite build && node scripts/check-i18n-build.mjs",
 		"preview": "vite preview",
 		"preview:cms": "node scripts/with-cms.mjs preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

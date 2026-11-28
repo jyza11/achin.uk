@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	if (index === -1) error(404, 'Work not found');
 	const link = (i: number) => {
 		const w = works[(i + works.length) % works.length];
-		return { id: w.id, title: w.titleZh || w.titleEn };
+		return { id: w.id, titleZh: w.titleZh, titleEn: w.titleEn };
 	};
 	return { work: works[index], prev: link(index - 1), next: link(index + 1) };
 };

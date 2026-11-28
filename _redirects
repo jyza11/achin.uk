@@ -1,4 +1,10 @@
 # Netlify redirects (adapter-netlify does not allow [[redirects]] in netlify.toml).
+# Language (2026-11-28): a browser whose FIRST language is English, opening the bare home
+# page, goes to /en. Forced (`!`) because / is a real file (index.html), which Netlify would
+# otherwise serve without looking at the rule. The nf_lang cookie, set by the 中文 / English
+# switch, overrides the browser. Only the home page; deep links stay as they are. Netlify only:
+# test on a draft deploy (`netlify deploy` without --prod), not netlify dev or vite.
+/          /en        302!  Language=en
 # Never serve source maps.
 /*.js.map   /404   404!
 /*.css.map  /404   404!
@@ -6,3 +12,4 @@
 # https://www.achin.uk/*   https://achin.uk/:splat   301!
 # Short-lived prototype address: the works index is /gallery (paintings) and /sketch.
 /works     /gallery   301
+/en/works  /en/gallery  301

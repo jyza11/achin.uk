@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import type { Work } from '$lib/data/works';
+	import Tx from '$lib/components/Tx.svelte';
+	import { labelled, langAttr, langOf, localize, t, ui, workTitle } from '$lib/i18n';
 	import { lightboxStore } from '$lib/stores/lightbox';
 	import { bi } from '$lib/text';
 
 	let { data } = $props();
 	const b = $derived(data.blocks);
+	const lang = $derived(langOf(page.url.pathname));
 
 	// PROVISIONAL TEXT (2026-11-16): the 中文 lines are stand-ins until the artist's own two
 	// sentences are pasted into the CMS; the English lines are to be checked against the
@@ -29,6 +33,14 @@
 			en: 'Only when we see that we are wearing a mask\ndo we have ourselves again.'
 		})
 	);
+	const text = {
+		title: { zh: '阿晉 Achin｜台灣當代畫家', en: 'Achin | Contemporary painter, Taiwan' },
+		sartre: { zh: '沙特', en: 'Jean-Paul Sartre' },
+		jung: { zh: '榮格', en: 'C. G. Jung' },
+		latest: { zh: '最新作品', en: 'Latest work' },
+		selected: { zh: '精選作品', en: 'Selected works' },
+		shuffle: { zh: '換一批', en: 'Shuffle' }
+	};
 
 	// Main picture = the newest painting. The CMS lists works by `sort`, newest last.
 	const latest = $derived(data.works[data.works.length - 1]);
@@ -57,32 +69,34 @@
 </script>
 
 <svelte:head>
-	<title>阿晉 Achin｜台灣當代畫家 · Contemporary painter, Taiwan</title>
+	<title>{t(text.title, lang)}</title>
 </svelte:head>
 
 <section class="home-hero">
 	<div class="words reveal">
-		<h1>
-			{sartre.zh}<span class="title-en" lang="en">{sartre.en}</span>
-		</h1>
-		<p class="by">沙特 · <span lang="en">Jean-Paul Sartre</span></p>
+		<h1><Tx text={sartre} /></h1>
+		<p class="by">{t(text.sartre, lang)}</p>
 
-		<p class="intro">
-			{jung.zh}<span class="title-en" lang="en">{jung.en}</span>
-		</p>
-		<p class="by">榮格 · <span lang="en">C. G. Jung</span></p>
+		<p class="intro"><Tx text={jung} /></p>
+		<p class="by">{t(text.jung, lang)}</p>
 
-		<a class="btn primary" href="/gallery">看作品 · View works <span class="arrow"></span></a>
+		<a class="btn primary" href={localize('/gallery', lang)}
+			>{t(ui.viewWorks, lang)} <span class="arrow"></span></a
+		>
 	</div>
 
 	{#if latest}
+		{@const title = workTitle(latest, lang)}
 		<figure class="main">
-			<a href={`/works/${latest.id}`} aria-label={`最新作品 Latest work: ${latest.title}`}>
-				<img src={latest.src} alt={latest.alt} fetchpriority="high" />
+			<a
+				href={localize(`/works/${latest.id}`, lang)}
+				aria-label={labelled(t(text.latest, lang), title.text, lang)}
+			>
+				<img src={latest.src} alt={title.text} fetchpriority="high" />
 			</a>
 			<figcaption>
-				<span>最新作品 · <span lang="en">Latest</span></span>
-				<span class="t">{latest.title}</span>
+				<span>{t(text.latest, lang)}</span>
+				<span class="t" lang={langAttr(title.lang, lang)}>{title.text}</span>
 			</figcaption>
 		</figure>
 	{/if}
@@ -91,24 +105,27 @@
 {#if data.works.length > 0}
 	<section class="band picks-band">
 		<header class="picks-head">
-			<h2 class="section-title">精選作品<span class="title-en" lang="en">Selected works</span></h2>
-			<button type="button" class="shuffle" onclick={shuffle}>
-				換一批 <span lang="en">Shuffle</span>
-			</button>
+			<h2 class="section-title">{t(text.selected, lang)}</h2>
+			<button type="button" class="shuffle" onclick={shuffle}>{t(text.shuffle, lang)}</button>
 		</header>
 
 		<ul class="picks" class:ready aria-live="polite">
 			{#each picks as work, i (work.id)}
+				{@const title = workTitle(work, lang)}
 				<li>
 					<button
 						type="button"
 						class="pic"
 						onclick={() => lightboxStore.open(picks, i)}
-						aria-label={`放大 Zoom: ${work.title}`}
+						aria-label={labelled(t(ui.zoom, lang), title.text, lang)}
 					>
-						<img src={work.src} alt={work.alt} loading="lazy" />
+						<img src={work.src} alt={title.text} loading="lazy" />
 					</button>
-					<a class="cap" href={`/works/${work.id}`}>{work.title}</a>
+					<a
+						class="cap"
+						href={localize(`/works/${work.id}`, lang)}
+						lang={langAttr(title.lang, lang)}>{title.text}</a
+					>
 				</li>
 			{/each}
 		</ul>
@@ -117,8 +134,7 @@
 
 <section class="closing">
 	<blockquote>
-		<p>{closing.zh}</p>
-		{#if closing.en}<p class="en" lang="en">{closing.en}</p>{/if}
+		<p><Tx text={closing} /></p>
 	</blockquote>
 </section>
 
@@ -152,13 +168,6 @@
 		color: var(--ink-2);
 		max-width: 30em;
 		text-wrap: pretty;
-	}
-	h1 .title-en {
-		font-size: 0.56em;
-	}
-	.intro .title-en {
-		font-size: 0.82em;
-		line-height: 1.5;
 	}
 	.by {
 		font-family: var(--mono);
@@ -219,13 +228,6 @@
 		color: var(--oxblood);
 		cursor: pointer;
 		white-space: nowrap;
-	}
-	.shuffle [lang='en'] {
-		font-family: var(--mono);
-		font-size: 10px;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		margin-left: 4px;
 	}
 	.shuffle:hover {
 		color: var(--oxblood-ink);
@@ -295,12 +297,6 @@
 		color: var(--ink);
 		margin: 0;
 		white-space: pre-line; /* the two lines are part of the text */
-	}
-	.closing .en {
-		font-style: italic;
-		font-size: clamp(16px, 1.6vw, 20px);
-		color: var(--ink-3);
-		margin-top: 18px;
 	}
 
 	@media (max-width: 900px) {

@@ -25,7 +25,7 @@ export function longEdgeCm(size: string): number | null {
 
 /** "40 × 40 cm × 2", 雙聯 / 三聯 / 聯幅, diptych / triptych. */
 export function isMultiPanel(work: Work): boolean {
-	const text = `${work.size} ${work.title}`;
+	const text = `${work.size} ${work.titleZh} ${work.titleEn}`;
 	return /cm\s*[×x]\s*\d/i.test(work.size) || /聯幅|雙聯|三聯|diptych|triptych/i.test(text);
 }
 

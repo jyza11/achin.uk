@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { langOf, localize, t, ui } from '$lib/i18n';
 	import { FILTERS, type FilterKey } from '$lib/works-filter';
 
 	// Closing block of the two art routes (/gallery, /sketch): the 作品 title and the artist's
@@ -16,8 +18,11 @@
 		onpick?: (key: FilterKey) => void;
 	} = $props();
 
+	const lang = $derived(langOf(page.url.pathname));
 	const hrefOf = (key: FilterKey) =>
-		key === 'sketch' ? '/sketch' : key === 'all' ? '/gallery' : `/gallery?f=${key}`;
+		key === 'sketch'
+			? localize('/sketch', lang)
+			: localize('/gallery', lang) + (key === 'all' ? '' : `?f=${key}`);
 
 	function click(event: MouseEvent, key: FilterKey) {
 		if (!onpick || key === 'sketch') return; // a normal link
@@ -30,11 +35,11 @@
      the title and the filter list as its content. Styles: portfolio.css › ART ROUTES. -->
 <header class="section-head section-head--footer">
 	<div>
-		<h1 class="section-title">作品<span class="title-en" lang="en">Works</span></h1>
-		<nav class="works-filters" aria-label="作品篩選 Filter works">
+		<h1 class="section-title">{t(ui.nav.works, lang)}</h1>
+		<nav class="works-filters" aria-label={t(ui.filterWorks, lang)}>
 			{#each FILTERS as f}
 				{#if counts[f.key] === 0}
-					<span class="off" aria-disabled="true">{f.zh} <span lang="en">{f.en}</span></span>
+					<span class="off" aria-disabled="true">{t(f, lang)}</span>
 				{:else}
 					<a
 						href={hrefOf(f.key)}
@@ -42,7 +47,7 @@
 						aria-current={active === f.key ? 'true' : undefined}
 						onclick={(event) => click(event, f.key)}
 					>
-						{f.zh} <span lang="en">{f.en}</span>
+						{t(f, lang)}
 					</a>
 				{/if}
 			{/each}
