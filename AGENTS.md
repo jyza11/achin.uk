@@ -87,7 +87,7 @@ src/
     └── q/[code]/            +server.ts, not prerendered: printed QR codes → 302 to a target in $lib/qr.ts (unknown → /).
                              Never rename or delete a printed code — change its target. Scan counter planned here.
 pocketbase/                  pb_migrations/ = schema · pb_hooks/ = media pipeline (both committed) · binary, pb_data/, .env.dev = local only (ignored)
-deploy/                      cloud-init.yaml (the whole server, one file) + README.md (runbook: launch, DNS, backups, move)
+deploy/                      cloud-init.yaml (the whole server, one file) · check-server.sh (read-only PASS/FAIL check of a live server) · README.md (runbook, stale until v2)
 _redirects                   Netlify redirect rules (adapter-netlify forbids them in netlify.toml)
 scripts/                     export-content.mjs (CMS → src/lib/content snapshot, idempotent) · migrate-images.mjs (bundled images → works, idempotent) · reprocess-images.mjs (run the pipeline over old rows) · seed-dev.mjs (content blocks + 1 test painting)
 AGENTS.md                    this file — orientation + all design decisions (source of truth)
@@ -445,8 +445,9 @@ Cara / Kin.art bundle it only on their own platforms. Composed here from parts.
 ## [Platform] Deployment — where things run
 
 **Status (2026-11-25):** the plan of 2026-11-17 stands. Phase 1 (protect) is in progress:
-`deploy/cloud-init.yaml` v2 is done and tested. A server was launched in Sydney on 2026-11-24,
-before v2 existed. Nothing is public yet (no `api` DNS record).
+`deploy/cloud-init.yaml` v2 is done and tested. The server launched in Sydney on 2026-11-23 runs
+Amazon Linux 2023 with no user data (checked 2026-11-28), so a relaunch from v2 replaces it.
+Nothing is public yet (no `api` DNS record).
 
 ### Decisions
 
@@ -472,6 +473,8 @@ before v2 existed. Nothing is public yet (no `api` DNS record).
   Test it before a launch in a throwaway machine: `orb create --isolated -c <user-data>
   ubuntu:noble <name>`, then `cloud-init status --wait --long` inside (2026-11-25: everything
   passed except swap, which containers can't start). A broken box is replaced, never hand-fixed.
+  Check a live server with `ssh <host> 'bash -s' < deploy/check-server.sh` (read-only, PASS/FAIL
+  against this plan; everything passes on a box launched from v2).
 - **Superuser never reachable from the internet:** Caddy answers 404 for the dashboard and every
   superuser-only route (by name and by the fixed ID `pbc_3142635823`), plus collection
   management, settings, backups, logs, crons and batch. Tested with case and %-encoding tricks.
@@ -506,8 +509,8 @@ before v2 existed. Nothing is public yet (no `api` DNS record).
 7. Runbook v2: `deploy/README.md` still describes the September plan. Remove the pasted command
    from the local `.env`.
 
-**Phase 2 — Launch the CMS (owner + agent):** relaunch the server from v2 (the 2026-11-24
-instance predates it); Elastic IP; `api` DNS; copy the CMS data with every local PocketBase
+**Phase 2 — Launch the CMS (owner + agent):** relaunch the server from v2 (the 2026-11-23
+instance is Amazon Linux without user data: 10 of 23 checks pass); Elastic IP; `api` DNS; copy the CMS data with every local PocketBase
 stopped; through the tunnel, a new superuser and Achin's account, then delete the dev superuser
 and the test editor; R2 backups and a restore drill; Netlify linked to GitHub, build hook on the
 server; first CMS build, then `REQUIRE_CMS_BUILD=1`. Done when Achin's first edit on his iPhone
