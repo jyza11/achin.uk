@@ -20,8 +20,9 @@ Part 2 — Design decisions, by category: [Guideline] Art direction · [Guidelin
 ## Project rules
 
 - **No new dependency, adapter, or framework without the owner's OK.**
-- **Bilingual UX is sacred:** never drop or silently translate 中文/English. Ask before changing
-  the language balance.
+- **Bilingual UX is sacred:** every text exists in 中文 and English, one language per page
+  since 2026-11-28 (Part 2 › Languages). Never drop a language or silently translate. Ask
+  before changing the language balance.
 - This repo is **public**. No personal notes, credentials, or owner preferences in any file.
 - Any change that touches how a painting looks on screen obeys **Part 2 › Art direction**.
 
@@ -43,7 +44,7 @@ npm run dev          # PocketBase :8090 + Vite dev server :5173 in one command (
 npm run dev:site     # Vite only, no CMS: the site falls back to the content snapshot
 npm run preview:cms  # PocketBase + `vite preview` of the last build (to try /admin against a build)
 npm run check        # svelte-check — expect 0 errors (4 a11y warnings in orphaned DonationCard are known)
-npm run build        # adapter-netlify build — must pass before commit
+npm run build        # adapter-netlify build + i18n check (every 中文 page has its /en twin) — must pass before commit
 npm run lint         # prettier --check + eslint — must pass before commit (npm run format fixes style)
 node scripts/seed-dev.mjs   # dev only: one painting + /about text into a running local PocketBase
 ```
@@ -75,12 +76,15 @@ and phantom `npm run check` errors. Found 2026-09-06.
 
 ```
 src/
-├── app.html                 shell: Google Fonts (Cormorant Garamond, Inter Tight, JetBrains Mono)
+├── app.html                 shell: Google Fonts (Cormorant Garamond, Inter Tight, JetBrains Mono); `<html lang>` placeholder
+├── hooks.ts                 `reroute`: /en/x → the same route as /x (English pages, 2026-11-28)
+├── hooks.server.ts          one `handle` (sequence): fills `<html lang>`; the /admin security headers join it later
 ├── app.postcss              THE global CSS entry (there is no app.css) → imports portfolio.css + tailwind base/components/utilities
 ├── lib/
 │   ├── styles/portfolio.css design tokens (:root ~line 16) + all site CSS, sections split by ═══ dividers
 │   ├── styles/admin.css     /admin only — minimal, built on the same tokens
-│   ├── components/          WorksGrid, Lightbox, BiText (中文 paragraphs then English), DonationCard (orphaned — unbuilt donation feature, spec ../SUPPORT-README.md)
+│   ├── i18n.ts              languages: langOf / localize / pick / workTitle, `ui` interface words (Part 2 › Languages)
+│   ├── components/          WorksGrid, Lightbox (zoom viewer), WorksFoot, BiText (prose in the page's language), Tx (inline text in the page's language), DemoNote, DonationCard (orphaned — unbuilt donation feature, spec ../SUPPORT-README.md)
 │   ├── data/works.ts        the `Work` type only
 │   ├── content/             COMMITTED SNAPSHOT of published content (works.json, blocks.json, meta.json, images/<id>.jpg web copies) — read by `server/content-snapshot.ts`; the fallback when the CMS is unreachable; regenerate with `npm run export-content`
 │   ├── server/              pb.ts (client, 3s timeout) · works.ts loadWorks() · content.ts loadBlocks() — server-only
@@ -90,14 +94,14 @@ src/
 │   ├── stores/lightbox.ts   factory store with method API
 │   └── assets/              triaged 2026-09-08: gallery/ 69 · sketch/ 81 (both migrated to the CMS; NO LONGER USED by the site since 2026-09-15 — delete pending the owner, 16 files carry GPS) ·
 │                            profile/ 6 (Achin's portrait page — LATER, own spec, not in the CMS) · pro.jpg (current portrait)
-└── routes/                  / gallery sketch about contact events — all have +page.server.ts (CMS loads with fallback)
+└── routes/                  / gallery sketch works/[id] about contact events bidding sponsorship collab — also served under /en/… — CMS loads with fallback
     ├── admin/               client-only (ssr=false) 繁體中文 admin: / list · works/new · works/[id] · text
     └── q/[code]/            +server.ts, not prerendered: printed QR codes → 302 to a target in $lib/qr.ts (unknown → /).
                              Never rename or delete a printed code — change its target. Scan counter planned here.
 pocketbase/                  pb_migrations/ = schema · pb_hooks/ = media pipeline (both committed) · binary, pb_data/, .env.dev = local only (ignored)
 deploy/                      cloud-init.yaml (the whole server, one file) + README.md (runbook: launch, DNS, backups, move)
 _redirects                   Netlify redirect rules (adapter-netlify forbids them in netlify.toml)
-scripts/                     export-content.mjs (CMS → src/lib/content snapshot, idempotent) · migrate-images.mjs (bundled images → works, idempotent) · reprocess-images.mjs (run the pipeline over old rows) · seed-dev.mjs (content blocks + 1 test painting)
+scripts/                     with-cms.mjs (`npm run dev`: PocketBase + Vite) · check-i18n-build.mjs (runs in `npm run build`) · export-content.mjs (CMS → src/lib/content snapshot, idempotent) · migrate-images.mjs (bundled images → works, idempotent) · reprocess-images.mjs (run the pipeline over old rows) · seed-dev.mjs (content blocks + 1 test painting)
 AGENTS.md                    this file — orientation + all design decisions (source of truth)
 README.md                    the short human on-ramp: what it is, run it, edit content. Never holds anything this file doesn't
 ```
@@ -195,6 +199,10 @@ snapshot build (157 pages), browser at 1360 px, no sideways scroll at 390 px.
 - **Not built:** room mock-up ("on the wall" view), prices / framing / shipping fields, real
   payment links, own shop and order list in admin, exhibition and product photos, new CMS
   rows for the new text slugs (pages use their fallbacks), admin changes.
+- **i18n (2026-11-28):** 中文 at `/…`, English at `/en/…`, one language per page, a 中文 /
+  English switch, auto-detect on the home page (Netlify). Details: Part 2 › Languages.
+  Verified 2026-11-28: `check`, `lint`, snapshot build 316 pages (158 per language, each with
+  the right `<html lang>`), browser at 1280 px and 390 px.
 - **Left behind on purpose:** the old `.lightbox` / `.lb-*` CSS in `portfolio.css` is now
   unused — delete when this branch is accepted.
 
@@ -362,17 +370,57 @@ and every fallback string in page code.
 
 ## [Guideline] Languages — zh-TW first, English second
 
-**Status:** decided by the owner 2026-09-14.
+**Status:** decided by the owner 2026-09-14; **one language per page since 2026-11-28** (owner's
+call; built on `next-ui`, merged with it after the CMS launch).
 
 ### Decisions
 
-- **Primary language is Traditional Chinese as used in Taiwan; tag `zh-TW`** everywhere: `<html lang="zh-TW">`, later `hreflang` and route names. Set in the prerender slice.
-- **English stays as the second text on the same page** (many visitors are bilingual): `title_en`, `description_en`, `text_en`; English spans carry `lang="en"`.
-- **Later:** a pure-English version and more languages (JP, FR) through CSS + templates and per-language routes. Not designed; the current `_zh` / `_en` columns will need a per-language scheme then.
+- **Primary language is Traditional Chinese as used in Taiwan; tag `zh-TW`** everywhere:
+  `<html lang>`, `hreflang`.
+- **One language per page (2026-11-28):** 中文 at the existing URLs (`/…`), English at `/en/…`
+  (home `/en`). Replaces "English as the second text on the same page". The CMS needs no
+  change: a page takes the `*_zh` or the `*_en` side; an empty side falls back to the other
+  one, marked with its own `lang`.
+- **How:** `src/hooks.ts` `reroute` maps `/en/x` onto the same route files (no copied
+  folders); every page and component reads its language from the URL (`langOf`,
+  `src/lib/i18n.ts`). `/admin` and `/q/*` have no English version (`/en/admin` is a 404).
+  Interface words used by several pages live in `ui` (i18n.ts); copy for one page stays in
+  that page as `{ zh, en }`. No i18n library: worth one only at three or more languages.
+- **`<html lang>`:** a placeholder in `app.html`, filled by `handle` in `src/hooks.server.ts`
+  (one `handle` built with `sequence()`; the `/admin` security headers join it later). A
+  `$effect` in `+layout.svelte` keeps it right after client-side navigation.
+- **Switch:** "中文 / English", each language named in itself, no flags. Sidebar on desktop,
+  top bar on phones (one copy visible per screen size). It links to the same page in the
+  other language, keeps the query (`?f=`, `?work=`) on click (the query can't be read while
+  prerendering), and sets the `nf_lang` cookie: a preference set on click, so no consent banner.
+- **Auto-detect:** only the bare home page, only by the browser's first language:
+  `_redirects` `/  /en  302!  Language=en` (forced, because `/` is a real file). `nf_lang`
+  overrides it. Never by location, never on deep links. Works on Netlify only.
+- **Search:** canonical + `hreflang` zh-TW / en / x-default (= 中文) with absolute
+  `https://achin.uk` URLs, on public pages that answer 200. Prerendering finds the `/en` pages
+  only through links, so every page must keep linking its other-language twin (the switch).
+- **English text:** a first draft, good enough to test with; the final wording is edited in
+  the CMS once it is online (owner, 2026-11-28).
+- **Later:** more languages (JP, FR): add the code to `LANGS` and `ui`, and give the `_zh` /
+  `_en` columns a per-language scheme.
 
 ### Open / to-do
 
 - CJK typography pass: 繁體 font stack (PingFang TC · Microsoft JhengHei · Noto Sans TC), line-height, mixed CJK/Latin spacing (`text-autospace` is Chrome-only as of 2026-09).
+- **2026-11-28:** test the language redirect on a Netlify draft deploy before the merge
+  (`netlify deploy` without `--prod`): a zh-TW browser that also lists English must stay on
+  `/`; an English-first browser goes to `/en`; `nf_lang` overrides both.
+- **2026-11-28:** the CMS `medium` field is one text, written in English. 中文 pages use a
+  draft mapping for the two values in use (`mediumLabel`, i18n.ts). Make the field
+  bilingual, or keep the mapping.
+- **2026-11-28:** `/admin` should show which works and texts still lack English (a 缺英文
+  filter and a marker per text block) — System workflow + /admin session.
+- **2026-11-28:** build output 158 → 316 HTML pages, +3.4 MB (about 5 %); local build time
+  unchanged (7–8 s). Measure Netlify build minutes after the merge (300 a month, shared by
+  4 sites; every published edit triggers a build).
+- **2026-11-28:** the `.bi-en` rules and most `.title-en` rules in `portfolio.css` are unused
+  now (the work page still uses `.title-en` for the second title line) — prune with the
+  dead-CSS cleanup.
 
 ## [Platform] CMS design — content, media, data layer
 
@@ -570,6 +618,12 @@ six months, planned exit to Vultr. Nothing provisioned yet; roadmap under Open. 
 
 **Exit path:** Vultr Tokyo (account exists). The current Vultr box is a client's staging and is
 not shared; its verified state (2026-09-08) is in git history.
+
+**Language redirect (next-ui, 2026-11-28):** `_redirects` starts with `/  /en  302!
+Language=en`; the `nf_lang` cookie (set by the site's language switch) overrides it. Test on a
+CLI draft deploy before next-ui merges, e.g. `curl -sI -H 'Accept-Language: zh-TW,zh;q=0.9,en;q=0.8'
+<draft-url>/` must answer 200, `-H 'Accept-Language: en'` a 302 to `/en`. Details: Part 2 ›
+Languages.
 
 **Site, before launch (found 2026-09-07):**
 - **Prerender — BUILT 2026-09-14.** `src/routes/+layout.ts` sets `prerender = true`; the six
