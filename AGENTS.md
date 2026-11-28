@@ -516,6 +516,11 @@ and the test editor; R2 backups and a restore drill; Netlify linked to GitHub, b
 server; first CMS build, then `REQUIRE_CMS_BUILD=1`. Done when Achin's first edit on his iPhone
 is live in about 5 minutes.
 
+**Later, from `next-ui` (2026-11-28):** i18n (English at `/en/…`) merges after the CMS launch and
+adds `/  /en  302!  Language=en` to `_redirects`. Test it on a real Netlify deploy before the merge:
+zh-TW-first browsers stay on `/`, en-first go to `/en`, the `nf_lang` cookie overrides both. Before
+Phase 2 turns on Git-only deploys, check that a CLI draft deploy still works, or plan another test.
+
 **Vultr:** the existing box is a client's staging. Never share it.
 
 **Site, before launch (found 2026-09-07):**
