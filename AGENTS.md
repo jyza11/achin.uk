@@ -445,10 +445,11 @@ Cara / Kin.art bundle it only on their own platforms. Composed here from parts.
 ## [Platform] Deployment — where things run
 
 **Status (2026-11-29):** the plan of 2026-11-17 stands. Phase 1 (protect) is in progress:
-`deploy/cloud-init.yaml` v2 is done and tested on Ubuntu 24.04 and 26.04. Production moves to the
-owner's second AWS account (Tokyo). Both servers launched so far had no user data (Amazon Linux in
-Sydney, 2026-11-23; Ubuntu 26.04 in Tokyo, 2026-11-28), so a relaunch from v2 replaces them.
-Nothing is public yet (no `api` DNS record).
+`deploy/cloud-init.yaml` v2 is done and tested on Ubuntu 24.04 and 26.04. The production server
+runs in the owner's second AWS account (Tokyo), launched 2026-11-29 from v2 with `aws ec2
+run-instances`: `check-server.sh` 23/24 (IPv6 later), `check-aws.sh` all pass. Two earlier test
+servers (Amazon Linux in Sydney; Ubuntu without user data in Tokyo) are to be terminated. Nothing
+is public yet (no `api` DNS record).
 
 ### Decisions
 
@@ -464,8 +465,9 @@ Nothing is public yet (no `api` DNS record).
   end around **2027-03-16** (108 days on 2026-11-28). Before then, move the CMS (launch from v2,
   restore the latest R2 backup, switch the `api` record) or upgrade that account. The first
   account is fixed to Sydney. **`t4g.small`** (arm64, 2 GB; free trial to 2026-12-31),
-  **Ubuntu 26.04 LTS**, 20 GiB gp3 encrypted, termination protection, IMDSv2 only (hop limit 1),
-  CPU credits `standard`, no IAM role, Elastic IP, IPv6 later (2026-11-29). PocketBase **0.40.6
+  **Ubuntu 26.04 LTS**, 20 GiB gp3 encrypted, termination protection, IMDSv2 only with **hop limit
+  2** (the image's default; with 1, cloud-init can't reach the metadata service and boots without
+  user data, found 2026-11-29), CPU credits `standard`, no IAM role, Elastic IP, IPv6 later. PocketBase **0.40.6
   pinned** as a systemd service on 127.0.0.1:8090 behind **Caddy from its official apt repo**
   on `api.achin.uk`. No Docker.
 - **Provisioning is code:** `deploy/cloud-init.yaml` v2 (2026-11-25) builds the whole box: user
@@ -513,8 +515,8 @@ Nothing is public yet (no `api` DNS record).
 7. Runbook v2: `deploy/README.md` still describes the September plan. Remove the pasted command
    from the local `.env`.
 
-**Phase 2 — Launch the CMS (owner + agent):** relaunch the server from v2 on Ubuntu 26.04 in
-Tokyo; Elastic IP; `api` DNS (A record; AAAA once IPv6 is added); copy the CMS data with every local PocketBase
+**Phase 2 — Launch the CMS (owner + agent):** ✅ server launched from v2 in Tokyo with an Elastic IP
+(2026-11-29); `api` DNS (A record; AAAA once IPv6 is added); copy the CMS data with every local PocketBase
 stopped; through the tunnel, a new superuser and Achin's account, then delete the dev superuser
 and the test editor; R2 backups and a restore drill; Netlify linked to GitHub, build hook on the
 server; first CMS build, then `REQUIRE_CMS_BUILD=1`. Done when Achin's first edit on his iPhone
