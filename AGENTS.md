@@ -477,7 +477,8 @@ Nothing is public yet (no `api` DNS record).
   ubuntu:resolute <name>`, then `cloud-init status --wait --long` inside (24.04 on 2026-11-25 and
   26.04 on 2026-11-29: everything passed except swap, which containers can't start). A broken box is replaced, never hand-fixed.
   Check a live server with `ssh <host> 'bash -s' < deploy/check-server.sh` (read-only, PASS/FAIL
-  against this plan; a box launched from v2 passes everything except IPv6 until it's added).
+  against this plan; a box launched from v2 passes everything except IPv6 until it's added). Its AWS
+  settings: `deploy/check-aws.sh` (needs `aws login`; read-only).
 - **Superuser never reachable from the internet:** Caddy answers 404 for the dashboard and every
   superuser-only route (by name and by the fixed ID `pbc_3142635823`), plus collection
   management, settings, backups, logs, crons and batch. Tested with case and %-encoding tricks.
