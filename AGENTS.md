@@ -444,9 +444,10 @@ Cara / Kin.art bundle it only on their own platforms. Composed here from parts.
 
 ## [Platform] Deployment — where things run
 
-**Status (2026-11-25):** the plan of 2026-11-17 stands. Phase 1 (protect) is in progress:
-`deploy/cloud-init.yaml` v2 is done and tested. The server launched in Sydney on 2026-11-23 runs
-Amazon Linux 2023 with no user data (checked 2026-11-28), so a relaunch from v2 replaces it.
+**Status (2026-11-29):** the plan of 2026-11-17 stands. Phase 1 (protect) is in progress:
+`deploy/cloud-init.yaml` v2 is done and tested on Ubuntu 24.04 and 26.04. Production moves to the
+owner's second AWS account (Tokyo). Both servers launched so far had no user data (Amazon Linux in
+Sydney, 2026-11-23; Ubuntu 26.04 in Tokyo, 2026-11-28), so a relaunch from v2 replaces them.
 Nothing is public yet (no `api` DNS record).
 
 ### Decisions
@@ -458,11 +459,13 @@ Nothing is public yet (no `api` DNS record).
 - **Images (fix A, 2026-11-17):** every Netlify build runs the CMS export, then builds the pages
   and images from it, so visitors never touch the server; it serves only Achin's editing and
   the build. This replaces the Cloudflare image cache of the September plan.
-- **Backend host (2026-11-21):** AWS EC2 is production; Vultr is the owner's security lab. The
-  account's region is fixed to Sydney `ap-southeast-2` (moving it is irreversible); with fix A
-  only editing feels the distance (~0.1 s a request). **`t4g.small`** (arm64, 2 GB; free trial
-  to 2026-12-31), Ubuntu 24.04, 20 GiB gp3 encrypted, termination protection, IMDSv2 only (hop
-  limit 1), CPU credits `standard`, no IAM role, Elastic IP, IPv6 on. PocketBase **0.40.6
+- **Backend host (2026-11-29):** AWS EC2 is production; Vultr is the owner's security lab.
+  Production runs on the owner's second AWS account in Tokyo `ap-northeast-1`, on credits that
+  end around **2027-03-16** (108 days on 2026-11-28). Before then, move the CMS (launch from v2,
+  restore the latest R2 backup, switch the `api` record) or upgrade that account. The first
+  account is fixed to Sydney. **`t4g.small`** (arm64, 2 GB; free trial to 2026-12-31),
+  **Ubuntu 26.04 LTS**, 20 GiB gp3 encrypted, termination protection, IMDSv2 only (hop limit 1),
+  CPU credits `standard`, no IAM role, Elastic IP, IPv6 later (2026-11-29). PocketBase **0.40.6
   pinned** as a systemd service on 127.0.0.1:8090 behind **Caddy from its official apt repo**
   on `api.achin.uk`. No Docker.
 - **Provisioning is code:** `deploy/cloud-init.yaml` v2 (2026-11-25) builds the whole box: user
@@ -471,10 +474,10 @@ Nothing is public yet (no `api` DNS record).
   `runcmd` runs one script, `/usr/local/sbin/achin-provision.sh`, which stops at the first
   failed step (cloud-init then reports an error) and logs to `/var/log/achin-provision.log`.
   Test it before a launch in a throwaway machine: `orb create --isolated -c <user-data>
-  ubuntu:noble <name>`, then `cloud-init status --wait --long` inside (2026-11-25: everything
-  passed except swap, which containers can't start). A broken box is replaced, never hand-fixed.
+  ubuntu:resolute <name>`, then `cloud-init status --wait --long` inside (24.04 on 2026-11-25 and
+  26.04 on 2026-11-29: everything passed except swap, which containers can't start). A broken box is replaced, never hand-fixed.
   Check a live server with `ssh <host> 'bash -s' < deploy/check-server.sh` (read-only, PASS/FAIL
-  against this plan; everything passes on a box launched from v2).
+  against this plan; a box launched from v2 passes everything except IPv6 until it's added).
 - **Superuser never reachable from the internet:** Caddy answers 404 for the dashboard and every
   superuser-only route (by name and by the fixed ID `pbc_3142635823`), plus collection
   management, settings, backups, logs, crons and batch. Tested with case and %-encoding tricks.
@@ -509,8 +512,8 @@ Nothing is public yet (no `api` DNS record).
 7. Runbook v2: `deploy/README.md` still describes the September plan. Remove the pasted command
    from the local `.env`.
 
-**Phase 2 — Launch the CMS (owner + agent):** relaunch the server from v2 (the 2026-11-23
-instance is Amazon Linux without user data: 10 of 23 checks pass); Elastic IP; `api` DNS; copy the CMS data with every local PocketBase
+**Phase 2 — Launch the CMS (owner + agent):** relaunch the server from v2 on Ubuntu 26.04 in
+Tokyo; Elastic IP; `api` DNS (A record; AAAA once IPv6 is added); copy the CMS data with every local PocketBase
 stopped; through the tunnel, a new superuser and Achin's account, then delete the dev superuser
 and the test editor; R2 backups and a restore drill; Netlify linked to GitHub, build hook on the
 server; first CMS build, then `REQUIRE_CMS_BUILD=1`. Done when Achin's first edit on his iPhone
