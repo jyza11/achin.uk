@@ -21,7 +21,7 @@ info "image" "$IMG"
 ok "Ubuntu 26.04 Arm image" "$([[ "$IMG" == *26.04*arm64* ]] && echo yes || echo no)" yes
 ok "instance type" "$(q InstanceType)" t4g.small
 ok "IMDSv2 required" "$(q MetadataOptions.HttpTokens)" required
-ok "metadata hop limit" "$(q MetadataOptions.HttpPutResponseHopLimit)" 1
+ok "metadata hop limit" "$(q MetadataOptions.HttpPutResponseHopLimit)" 2
 ok "IAM role" "$(q IamInstanceProfile.Arn)" None
 ok "CPU credits" "$(aws ec2 describe-instance-credit-specifications --instance-ids "$I" --query 'InstanceCreditSpecifications[0].CpuCredits' --output text)" standard
 ok "termination protection" "$(aws ec2 describe-instance-attribute --instance-id "$I" --attribute disableApiTermination --query 'DisableApiTermination.Value' --output text)" True
