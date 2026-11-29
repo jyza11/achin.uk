@@ -2,7 +2,7 @@
 # Read-only check of a live achin.uk server against the deploy plan
 # (AGENTS.md › Part 2 › Deployment). It changes nothing. Run from the repo:
 #   ssh <host> 'bash -s' < deploy/check-server.sh
-# PASS/FAIL lines compare with the AWS plan (Ubuntu 24.04 on t4g.small, set up
+# PASS/FAIL lines compare with the AWS plan (Ubuntu 26.04 on t4g.small, set up
 # by deploy/cloud-init.yaml); INFO lines are facts to read. On Vultr the CPU,
 # instance type, disk and metadata lines differ by design.
 TOKEN=$(curl -s -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 120")
@@ -21,7 +21,7 @@ PORTS=$(ss -ltnH | awk '{print $4}' | sort -u)
 
 echo "== machine"
 info "OS" "$PRETTY_NAME"
-ok "Ubuntu 24.04" "$([ "$ID $VERSION_ID" = "ubuntu 24.04" ] && echo yes || echo no)" yes
+ok "Ubuntu 26.04" "$([ "$ID $VERSION_ID" = "ubuntu 26.04" ] && echo yes || echo no)" yes
 ok "CPU" "$(uname -m)" aarch64
 ok "instance type" "$(j instanceType)" t4g.small
 info "region / zone / image" "$(j region) / $(j availabilityZone) / $(j imageId)"

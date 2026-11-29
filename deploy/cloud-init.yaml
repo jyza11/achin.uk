@@ -1,9 +1,9 @@
 #cloud-config
 # achin.uk backend — one file provisions the whole box. v2 (2026-11-25).
 #
-# Targets: AWS EC2 t4g.small (arm64, Sydney ap-southeast-2) or Vultr (amd64),
-# Ubuntu Server 24.04 LTS. One file for both: the PocketBase installer picks
-# the CPU build with dpkg.
+# Targets: AWS EC2 t4g.small (arm64) or Vultr (amd64), Ubuntu Server 26.04 LTS
+# (tested 2026-11-29; 24.04 also passed on 2026-11-25). One file for both: the
+# PocketBase installer picks the CPU build with dpkg.
 # Paste this as "User data" at launch (see deploy/README.md). Before pasting:
 #   1. replace REPLACE_WITH_YOUR_PUBLIC_KEY with your ed25519 public key (one line)
 # Nothing else in this file is secret. Do not add secrets here — user-data is
