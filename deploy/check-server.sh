@@ -46,6 +46,7 @@ ok "sshd kbdinteractiveauthentication" "$(sshd_opt kbdinteractiveauthentication)
 ok "sshd permitrootlogin" "$(sshd_opt permitrootlogin)" no
 ok "sshd maxauthtries" "$(sshd_opt maxauthtries)" 3
 info "login user and key" "$(whoami): $(awk '{print $1, $3}' ~/.ssh/authorized_keys | tr '\n' ' ')"
+ok "no default ubuntu user (v2 creates only achin)" "$(id ubuntu >/dev/null 2>&1 && echo present || echo absent)" absent
 info "listening TCP" "$(echo $PORTS)"
 ok "PocketBase only on loopback" "$(printf '%s\n' "$PORTS" | grep ':8090$' | tr '\n' ' ' | sed 's/ $//')" 127.0.0.1:8090
 ok "ufw" "$(if command -v ufw >/dev/null; then sudo ufw status | sed -n 's/^Status: //p'; else echo 'not installed'; fi)" active
