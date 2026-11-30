@@ -22,7 +22,7 @@
   # REQUIRE_CMS_BUILD = "1" in the Netlify UI (site env, never here) so a stale snapshot
   # can never ship silently.
 
-# ─── Security headers — every response ───────────────────────────
+# ─── Static security headers — keep in sync with src/lib/server/security-headers.ts ──
 [[headers]]
   for = "/*"
   [headers.values]
@@ -76,18 +76,7 @@
   [headers.values]
     cache-control = "public, max-age=604800"
 
-# ─── /admin: never indexed (its own robots meta is client-side only) ──
-# /admin is served by the Netlify function; after the first deploy confirm with
-# `curl -sI https://achin.uk/admin` that this header arrives.
-[[headers]]
-  for = "/admin"
-  [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
-
-[[headers]]
-  for = "/admin/*"
-  [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
+# Function responses, including /admin's noindex, use src/lib/server/security-headers.ts.
 
 # ─── Redirects ───────────────────────────────────────────────────
 # adapter-netlify refuses [[redirects]] in this file ("Use _redirects instead"). Rules live
