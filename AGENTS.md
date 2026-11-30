@@ -522,6 +522,15 @@ and the test editor; R2 backups and a restore drill; Netlify linked to GitHub, b
 server; first CMS build, then `REQUIRE_CMS_BUILD=1`. Done when Achin's first edit on his iPhone
 is live in about 5 minutes.
 
+**Outside check (2026-11-30, from a network not on the SSH allowlist):** the security group holds:
+of the top 1000 TCP ports plus 2019/8090/8091, only 80 and 443 answer; SSH times out; `api` has no
+DNS record or certificate yet, so no PocketBase route is reachable. To-do from it: (a) owner, Netlify
+DNS, 5 min: `TXT @ "v=spf1 -all"` and `TXT _dmarc "v=DMARC1; p=reject"` (the domain sends no mail,
+so nobody may send as it), optional `CAA 0 issue "letsencrypt.org"`; (b) responses from the Netlify
+function (`/admin`, every 404) miss the netlify.toml headers: set `X-Frame-Options: DENY`, nosniff
+and `X-Robots-Tag: noindex` for `/admin` in a server hook; (c) once `api` is live, re-test the Caddy
+404 rules from outside.
+
 **Later, from `next-ui` (2026-11-28):** i18n (English at `/en/…`) merges after the CMS launch and
 adds `/  /en  302!  Language=en` to `_redirects`. Test it on a real Netlify deploy before the merge:
 zh-TW-first browsers stay on `/`, en-first go to `/en`, the `nf_lang` cookie overrides both. Before
