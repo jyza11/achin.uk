@@ -383,6 +383,11 @@ direction (its rule governs the media pipeline below).
 
 ### Open / to-do
 
+**Public image size (owner question, 2026-11-30):** should the public copy keep the original's full
+resolution (metadata still stripped)? Today `pb_hooks/lib/works_images.js` caps it at 2400 px
+(`WEB_BOX`) to protect the paintings from full-size copies and keep pages fast. Raising it is one
+setting plus reprocessing every work; next-ui's 800 % zoom is the reason to ask. Decide with Achin.
+
 **Content found by the snapshot export (2026-09-15):** byte-identical duplicates — 素描 033 = 素描 081
 and 素描 043 = 素描 068 (likely uploaded twice in triage; owner/Achin to delete one of each). Re-run
 `npm run export-content` after cleaning up.
@@ -506,7 +511,10 @@ is public yet (no `api` DNS record).
 1. ✅ cloud-init v2 (2026-11-25).
 2. Migration: `original` hidden and blocked for visitors; a server-only processed-file field,
    filled for every work; AVIF and HEIC out of `image`; users can't change their own `role`;
-   rate limits on; trusted proxy header `X-Forwarded-For`; batch stays disabled.
+   rate limits on; trusted proxy header `X-Forwarded-For`; batch stays disabled. **Verified
+   2026-11-30 on the server:** an anonymous visitor downloads an original (HTTP 200, no token),
+   because `protected` only makes PocketBase check the view rule and today's rule lets every
+   visitor pass; the API also lists the filename. Must land before the `api` DNS record.
 3. Hooks: the pipeline checks the new field, not the filename; a failed resize moves the raw
    file into `original`; superuser logins that came through Caddy are refused.
 4. `/admin`: AVIF out of the file picker and its message; Chinese messages for 429 and 503.
@@ -521,6 +529,14 @@ stopped; through the tunnel, a new superuser and Achin's account, then delete th
 and the test editor; R2 backups and a restore drill; Netlify linked to GitHub, build hook on the
 server; first CMS build, then `REQUIRE_CMS_BUILD=1`. Done when Achin's first edit on his iPhone
 is live in about 5 minutes.
+
+- **Data (2026-11-29):** copied privately (1,464 files, 149 works, 21 page texts). The owner's
+  `/admin` test on the server logged in fine and deleted 未命名 013; the Mac still has it. Copy the
+  data again with the Phase 1 code unless the owner meant that delete.
+- **Accounts (how):** in the dashboard through the tunnel, never on a command line (shell history).
+  Passwords come from a password manager. Create the owner's superuser (`_superusers`, under
+  System), log in as it, delete the dev superuser. Create Achin's `users` account (role `artist`),
+  check his `/admin` login, then delete the test editor. He gets his password in person.
 
 **Outside check (2026-11-30, from a network not on the SSH allowlist):** the security group holds:
 of the top 1000 TCP ports plus 2019/8090/8091, only 80 and 443 answer; SSH times out; `api` has no
