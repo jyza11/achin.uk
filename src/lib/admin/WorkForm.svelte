@@ -147,11 +147,7 @@
 		{#if previewUrl || currentImageUrl}
 			<img class="admin-image-preview" src={previewUrl || currentImageUrl} alt="" />
 		{/if}
-		<input
-			type="file"
-			accept="image/jpeg,image/png,image/webp,image/avif"
-			onchange={onFileChange}
-		/>
+		<input type="file" accept="image/jpeg,image/png,image/webp" onchange={onFileChange} />
 		<p class="admin-hint">{formLabels.imageHint}</p>
 	</div>
 
