@@ -3,8 +3,8 @@
 // `scripts/export-content.mjs` from PocketBase — never hand-edit it, run `npm run
 // export-content` instead. This module sits under $lib/server on purpose: SvelteKit then
 // refuses any browser import, which would pull all snapshot images into the client bundle. Server loaders (`$lib/server/works.ts`,
-// `$lib/server/content.ts`) fall back to this snapshot when the CMS is unreachable, so the
-// static site can build with no backend at all.
+// `$lib/server/content.ts`) always use this snapshot while building; dev/runtime fall back
+// to it when the CMS is unreachable.
 import type { Work } from '$lib/data/works';
 import worksData from '$lib/content/works.json';
 import blocksData from '$lib/content/blocks.json';

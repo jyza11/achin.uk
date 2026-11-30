@@ -2,7 +2,7 @@ import type { RecordModel } from 'pocketbase';
 import { building } from '$app/environment';
 import type { Work } from '$lib/data/works';
 import { snapshotWorks, snapshotMeta } from './content-snapshot';
-import { pbClient, pbErrorSummary, guardBuildFallback, PB_URL, PB_TIMEOUT_MS } from './pb';
+import { pbClient, pbErrorSummary, PB_URL, PB_TIMEOUT_MS } from './pb';
 
 export type WorksCollection = 'gallery' | 'sketch';
 export type WorksSource = 'cms' | 'snapshot';
@@ -41,13 +41,22 @@ function toWork(pb: ReturnType<typeof pbClient>, r: WorkRecord): Work {
 }
 
 /**
- * Published works for one collection, from PocketBase. If the backend is unreachable, slow, or
- * empty, falls back to the committed content snapshot (`$lib/server/content-snapshot.ts`, see AGENTS.md ›
- * Deployment) so the site never renders blank. `source` tells the page which one it got.
+ * Builds read only the snapshot refreshed by export-content. Dev/runtime reads PocketBase,
+ * falling back to the snapshot if it is unreachable, slow, or empty.
  */
 export async function loadWorks(
 	collection: WorksCollection
 ): Promise<{ works: Work[]; source: WorksSource }> {
+	if (building) {
+		const works = snapshotWorks(collection);
+		if (works.length === 0) {
+			throw new Error(
+				`[build] Refusing to prerender the "${collection}" works collection: the snapshot ` +
+					`(exported ${snapshotMeta.exported_at}) has zero works. Run "npm run export-content" first.`
+			);
+		}
+		return { works, source: 'snapshot' };
+	}
 	let reason: string;
 	try {
 		const pb = pbClient();
@@ -59,24 +68,14 @@ export async function loadWorks(
 		if (records.length > 0) {
 			return { works: records.map((r) => toWork(pb, r)), source: 'cms' };
 		}
-		// A live site must not prerender an empty gallery (Art direction / Deployment).
+		// An empty CMS response must not blank the gallery.
 		reason = `PocketBase at ${PB_URL} is reachable but returned zero published "${collection}" works`;
 	} catch (err) {
 		reason = `PocketBase at ${PB_URL} unavailable for "${collection}" works: ${pbErrorSummary(err)}`;
 	}
-	guardBuildFallback(`the "${collection}" works collection`, reason, snapshotMeta.exported_at);
 	const works = snapshotWorks(collection);
-	if (building && works.length === 0) {
-		// Never prerender an empty gallery, even from the snapshot itself.
-		throw new Error(
-			`[build] Refusing to prerender the "${collection}" works collection: ${reason}, and the ` +
-				`committed snapshot (exported ${snapshotMeta.exported_at}) has zero works for it either.`
-		);
-	}
-	if (!building) {
-		console.warn(
-			`[works] ${reason}, using the committed snapshot (exported ${snapshotMeta.exported_at})`
-		);
-	}
+	console.warn(
+		`[works] ${reason}, using the committed snapshot (exported ${snapshotMeta.exported_at})`
+	);
 	return { works, source: 'snapshot' };
 }

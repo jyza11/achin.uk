@@ -7,7 +7,7 @@
 
 # ─── Build ───────────────────────────────────────────────────────
 [build]
-  command = "npm run build"
+  command = "npm run export-content && npm run build"
   # The adapter reads this value and writes the site here.
   publish = "build"
   # No `functions` key: the adapter writes its function to .netlify/functions-internal,
@@ -17,7 +17,7 @@
   # Node 20 reached end-of-life 2026-04; 22 is the current LTS.
   NODE_VERSION = "22"
   NPM_FLAGS = "--no-audit --no-fund --prefer-offline"
-  # The first deploy needs no flag: if the CMS is unreachable the build warns and uses the
+  # The first deploy needs no flag: if the CMS export fails it warns and uses the
   # committed snapshot in src/lib/content/. Once api.achin.uk is public, set
   # REQUIRE_CMS_BUILD = "1" in the Netlify UI (site env, never here) so a stale snapshot
   # can never ship silently.
