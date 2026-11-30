@@ -2,7 +2,9 @@
 
 Website for **Achin**, a New Taipei painter. Traditional Chinese (zh-TW) first, English second;
 more languages (JP, FR) later. **This is the only doc for the app:**
-Part 1 orients you, Part 2 holds every design decision. `CLAUDE.md` just points here. Verified against the repo: **2026-10-24**.
+Part 1 orients you, Part 2 holds every design decision. `CLAUDE.md` just points here.
+**Phase 1 code verified locally 2026-11-30 on `phase1-protect`, not merged or deployed.**
+Other state below keeps its own verification date; server checks were not repeated.
 
 This folder is its own git repo (remote `git@github.com:jyza11/achin.uk.git`, branch
 **`master`** — Netlify's production branch (verified from live headers 2026-10-22; `deploy` is behind); renamed from `Achin-profolio` 2026-09-06). Refer to it as "this repo" or
@@ -41,7 +43,8 @@ Part 2 — Design decisions, by category: [Guideline] Art direction · [Guidelin
 npm install          # first time
 npm run dev          # Vite dev server :5173
 npm run check        # svelte-check — expect 0 errors (4 a11y warnings in orphaned DonationCard are known)
-npm run build        # adapter-netlify build — must pass before commit
+npm run build        # adapter-netlify build from the snapshot only — no CMS reads
+npm run export-content # refresh snapshot; REQUIRE_CMS_BUILD=1 makes export failures fatal
 npm run lint         # prettier --check + eslint — must pass before commit (npm run format fixes style)
 node scripts/seed-dev.mjs   # dev only: one painting + /about text into a running local PocketBase
 ```
@@ -74,7 +77,7 @@ src/
 │   ├── styles/admin.css     /admin only — minimal, built on the same tokens
 │   ├── components/          WorksGrid, Lightbox, BiText (中文 paragraphs then English), DonationCard (orphaned — unbuilt donation feature, spec ../SUPPORT-README.md)
 │   ├── data/works.ts        the `Work` type only
-│   ├── content/             COMMITTED SNAPSHOT of published content (works.json, blocks.json, meta.json, images/<id>.jpg web copies) — read by `server/content-snapshot.ts`; the fallback when the CMS is unreachable; regenerate with `npm run export-content`
+│   ├── content/             COMMITTED SNAPSHOT of published content (works.json, blocks.json, meta.json, images/<id>.jpg web copies) — all builds read it; dev/runtime use it as fallback; regenerate with `npm run export-content`
 │   ├── server/              pb.ts (client, 3s timeout) · works.ts loadWorks() · content.ts loadBlocks() — server-only
 │   ├── text.ts              paragraphs() helper shared by server + components
 │   ├── pb-browser.ts        browser PocketBase client for /admin (localStorage auth) — never import from server code
@@ -102,7 +105,7 @@ README.md                    the short human on-ramp: what it is, run it, edit c
 - **Exactly one `<Lightbox />`, in `+layout.svelte`.** Open it via `lightboxStore.open(works, i)`. Its bookkeeping vars (`prevOpen`, `previouslyFocused`, `savedOverflow`) are plain `let`s on purpose — as `$state` the effect's own writes broke the close transition.
 - **Escape stacking:** Lightbox listens in capture phase + `stopImmediatePropagation`, so one Escape closes one layer (lightbox before mobile menu).
 - **Mobile ≤768px:** works grid is a CSS scroll-snap swipe gallery; lightbox is suppressed (`matchMedia` gate in `WorksGrid`). `/gallery` and `/sketch` add `body.minimal-canvas` (chrome-less, no pull hint — artist's choice).
-- **Content snapshot:** after content changes that must survive a backend outage, run `npm run export-content` and commit `src/lib/content/`. Never hand-edit it; never put `original` files in it (web copies only — the repo is public).
+- **Content snapshot (2026-11-30):** Netlify runs `npm run export-content && npm run build`; build loaders read only the snapshot, while dev reads the CMS. To refresh the committed outage fallback, export and commit `src/lib/content/`. Never hand-edit it or put `original` files in it (web copies only — the repo is public). `REQUIRE_CMS_BUILD=1` is enforced by the export, not a standalone `npm run build`.
 - **Bilingual markup:** `<span>中文</span> <span class="romaji">English</span>`; `navItems` in `+layout.svelte` is the route source of truth.
 - **Before commit:** `npm run check && npm run lint && npm run build`. Commit here, on `master`.
 
@@ -123,14 +126,14 @@ Rules for any page text: Part 2 › Text & voice. Any route with the backend dow
 bilingual title layout was not obvious — input for `/admin`). **Test site** — not yet public;
 launch window 7–9 Sep 2026.
 
-**Media pipeline live (2026-09-08):** every upload keeps the untouched original in the
+**Media pipeline (Phase 1 verified locally 2026-11-30):** every upload keeps the untouched original in the
 protected `original` field and stores a ≤2400px, EXIF-stripped copy as the public `image`
-(`pb_hooks/works_images.pb.js`); all 153 rows reprocessed. HEIC uploads are refused with a
-message (export as JPEG). The public URL can no longer serve full resolution. A record only
-counts as processed once the `image` filename carries the `_web` marker **and** `original` is
-non-empty (hardened 2026-09-08 — the marker alone let an artist upload named e.g.
-`sunset_web.jpg` skip the pipeline); if the derivative step fails, the row is set back to
-`draft` and the failure logged, so a full-resolution file is never left public.
+(`pb_hooks/works_images.pb.js`). JPEG, PNG and WebP only; export HEIC/AVIF as JPEG first.
+The hidden, server-owned `image_processed` must equal the saved derivative filename;
+the migration backfills legacy `_web` + non-empty-original rows. Unverified image/thumbnail
+downloads return 404. A failed derivative moves the source to `original`, clears `image`
+and its proof, sets `draft` and logs the quarantine. Originals are hidden from record JSON,
+and anonymous original downloads are denied. This branch is not yet deployed.
 
 **`/admin` built (2026-09-08):** 繁體中文 admin at `/admin` — client-only, login with a `users`
 account. 作品: list with 全部/油畫/素描 filters, drafts muted; 新增/編輯/刪除 form (image upload
@@ -360,9 +363,12 @@ direction (its rule governs the media pipeline below).
   requests `?thumb=1600x0`, the lightbox the full web copy. HEIC is refused at upload with
   a clear message (the resizer can't decode it). sRGB conversion is not done — noted, not
   needed so far. Storage must stay on local disk (the hook reads from `pb_data/`).
-  **Hardened 2026-09-08:** "processed" requires the `_web` marker **and** a non-empty
-  `original` (the marker alone let a same-named artist upload skip the pipeline); a failed
-  derivative sets the row to `draft` and logs the failure, so full resolution is never public.
+  **Phase 1, locally verified 2026-11-30:** only JPEG/PNG/WebP are accepted.
+  `image_processed` is hidden and server-owned; it must match the exact derivative filename,
+  never a client-supplied marker. Unverified image/thumbnail downloads are denied. A failed
+  derivative quarantines the raw source in protected `original`, clears `image` and proof,
+  sets `draft` and logs it; this internal quarantine save skips required-image validation.
+  Anonymous protected-file reads are excluded by the view rule; editors need a file token.
 - **Protection layers:** (1) full resolution never published; (2) robots.txt AI blocks + noai
   meta + Content Signals (legal groundwork under EU/UK TDM rules); (3) C2PA Content Credentials
   later. No bot blocking at the edge since Cloudflare was dropped (2026-11-17). Nothing prevents copying a
@@ -404,14 +410,15 @@ artist complains.
   web-res public) + seeded metadata rows.
 - **Schema v1.1 (built):** `works` — title_zh/en, description_zh/en, year, medium, size, sold,
   collection (gallery|sketch), sort, status (draft|published), `image` (public, thumbs
-  `400x0`/`1600x0` = width-fit, never crop), `original` (protected file), `source_file`
+  `400x0`/`1600x0` = width-fit, never crop), `original` (hidden, protected file),
+  `image_processed` (hidden, server-owned derivative filename), `source_file`
   (bundled filename the row was migrated from; unique). `content_blocks` — slug (unique),
   text_zh, text_en, note. `users` — no self-registration (superuser creates accounts), `role`
   admin|artist|editor. Rules: read published/public rows without auth; write requires a
-  `users` login (`@request.auth.collectionName = "users"`). Superusers bypass rules.
-- **Still to build:** server-side resize hook so the raw `image` URL never exposes full
-  resolution; `users` accounts for Achin + team (roles); the custom `/admin`; backup/restore cron
-  (Deployment).
+  `users` login (`@request.auth.collectionName = "users"`); users cannot update their own
+  `role` (Phase 1, 2026-11-30). Superusers bypass collection rules.
+- **Still to finish:** Achin's account and real-device trial; backup/restore cron and drill
+  (Deployment). The pipeline and custom `/admin` are built; Phase 1 protection awaits deployment.
 
 ### Reasoning
 
@@ -460,6 +467,11 @@ is public yet (no `api` DNS record).
 - **Images (fix A, 2026-11-17):** every Netlify build runs the CMS export, then builds the pages
   and images from it, so visitors never touch the server; it serves only Achin's editing and
   the build. This replaces the Cloudflare image cache of the September plan.
+  **Built locally 2026-11-30:** export stages a complete snapshot before same-filesystem
+  renames, restoring the previous directory if publication fails. Empty results, non-images
+  and images under 4 KB are refused. A failed export warns and uses a complete existing
+  snapshot unless `REQUIRE_CMS_BUILD=1`, which stops the export/build chain. Build loaders
+  never query the CMS; a standalone `npm run build` does not enforce export freshness.
 - **Backend host (2026-11-29):** AWS EC2 is production; Vultr is the owner's security lab.
   Production runs on the owner's second AWS account in Tokyo `ap-northeast-1`, on credits that
   end around **2027-03-16** (108 days on 2026-11-28). Before then, move the CMS (launch from v2,
@@ -484,8 +496,10 @@ is public yet (no `api` DNS record).
 - **Superuser never reachable from the internet:** Caddy answers 404 for the dashboard and every
   superuser-only route (by name and by the fixed ID `pbc_3142635823`), plus collection
   management, settings, backups, logs, crons and batch. Tested with case and %-encoding tricks.
-  PocketBase alone accepts `_SUPERUSERS`, so the Caddy rule carries the load until the phase 1
-  hook adds a second layer. The dashboard is used through `ssh -N -L 18090:127.0.0.1:8090`.
+  PocketBase alone accepts `_SUPERUSERS`. The Phase 1 hook (locally verified 2026-11-30,
+  not deployed) refuses superuser password/OTP/OAuth2/refresh requests carrying
+  `X-Forwarded-For`; direct tunnel requests keep working. The dashboard is used through
+  `ssh -N -L 18090:127.0.0.1:8090`.
 - **Firewall:** AWS security group: 22 from the owner's IP only; 80/443 open (IPv4 and IPv6).
   ufw default-deny as defence in depth.
 - **DNS:** Gandi registrar, Netlify DNS. `api` gets an A record (Elastic IP) and an AAAA record.
@@ -503,14 +517,21 @@ is public yet (no `api` DNS record).
 
 **Phase 1 — Protect (agents; nothing goes public before it's done):**
 
+Items 2–5 below are verified on `phase1-protect` with PocketBase 0.40.3; not merged or deployed.
+PocketBase 0.40.6 and live Caddy/Netlify verification remain owed.
+
 1. ✅ cloud-init v2 (2026-11-25).
-2. Migration: `original` hidden and blocked for visitors; a server-only processed-file field,
+2. ✅ Migration (2026-11-30): `original` hidden and blocked for visitors; a server-only processed-file field,
    filled for every work; AVIF and HEIC out of `image`; users can't change their own `role`;
    rate limits on; trusted proxy header `X-Forwarded-For`; batch stays disabled.
-3. Hooks: the pipeline checks the new field, not the filename; a failed resize moves the raw
+   Verified on a disposable copy: 150/150 backfilled, anonymous original 404, counts unchanged, down/up passed.
+3. ✅ Hooks (2026-11-30): the pipeline checks the new field, not the filename; a failed resize moves the raw
    file into `original`; superuser logins that came through Caddy are refused.
-4. `/admin`: AVIF out of the file picker and its message; Chinese messages for 429 and 503.
-5. Fix A in `netlify.toml` (export, then build).
+   Verified with synthetic GPS JPEG, `_web` replacement, corrupt JPEG, title-only edit and forwarded password/refresh requests.
+4. ✅ `/admin` (2026-11-30): AVIF out of the picker/message; Chinese 429/503 messages shown at login.
+   Verified: check/lint, real PocketBase 429 visible in browser; 503 rendering tested with an injected response.
+5. ✅ Fix A (2026-11-30): `netlify.toml` exports, then builds only from the snapshot.
+   Verified: 149 works, zero CMS links/requests during build, real refresh, offline strict/fallback and export rollback tests.
 6. PocketBase 0.40.6 on the Mac; re-run the backend checks.
 7. Runbook v2: `deploy/README.md` still describes the September plan. Remove the pasted command
    from the local `.env`.
@@ -528,7 +549,8 @@ DNS record or certificate yet, so no PocketBase route is reachable. To-do from i
 DNS, 5 min: `TXT @ "v=spf1 -all"` and `TXT _dmarc "v=DMARC1; p=reject"` (the domain sends no mail,
 so nobody may send as it), optional `CAA 0 issue "letsencrypt.org"`; (b) responses from the Netlify
 function (`/admin`, every 404) miss the netlify.toml headers: set `X-Frame-Options: DENY`, nosniff
-and `X-Robots-Tag: noindex` for `/admin` in a server hook; (c) once `api` is live, re-test the Caddy
+and `X-Robots-Tag: noindex` for `/admin` in a server hook — built locally 2026-11-30;
+preview tests pass, live verification remains owed; (c) once `api` is live, re-test the Caddy
 404 rules from outside.
 
 **Later, from `next-ui` (2026-11-28):** i18n (English at `/en/…`) merges after the CMS launch and
@@ -541,11 +563,11 @@ Phase 2 turns on Git-only deploys, check that a CLI draft deploy still works, or
 **Site, before launch (found 2026-09-07):**
 - **Prerender — BUILT 2026-09-14.** `src/routes/+layout.ts` sets `prerender = true`; the six
   public routes are static HTML at build time, `/admin` stays client-only (its own layout opts
-  out). **Build fallback (2026-09-15):** if PocketBase is unreachable or `works` is empty during
-  the build, it warns loudly and builds from the committed snapshot in `src/lib/content/`
-  (export date printed); an empty snapshot always fails. **`REQUIRE_CMS_BUILD=1`** makes any CMS
-  failure fatal — set it in Netlify once `api.achin.uk` is public so a stale snapshot never
-  ships silently. The site can therefore deploy before the backend exists, with real content.
+  out). **Export/build fallback (2026-11-30):** Netlify exports first; loaders always build
+  from `src/lib/content/`. A failed export warns and preserves the existing snapshot (export
+  date printed); an incomplete fallback or empty works collection fails.
+  **`REQUIRE_CMS_BUILD=1`** makes export failure fatal — set it in Netlify once `api.achin.uk`
+  is public. It applies to the export/build chain, not a standalone `npm run build`.
   **Rebuild trigger — BUILT 2026-09-14, live-tested:** `pb_hooks/rebuild.pb.js` records a last-change
   time on any `works`/`content_blocks` write (cron records built-at; separate files, no race); a cron every minute POSTs to
   `$NETLIFY_BUILD_HOOK` once the content has been quiet for `REBUILD_QUIET_SECONDS` (default
@@ -556,9 +578,11 @@ Phase 2 turns on Git-only deploys, check that a CLI draft deploy still works, or
   API URL; make sure the Netlify build machine can reach it. Images: built into the site by
   fix A (Decisions above).
 - **`netlify.toml` — DONE 2026-09-14** (VPS session): master's file taken, nothing else from
-  `master`; CSP part 1 only (no `connect-src`); `X-Robots-Tag:
-  noindex` rules for `/admin` that never arrive, because the function serves `/admin` (checked
-  live 2026-11-25); HTML `max-age=0, must-revalidate`, `/_app/immutable/*`
+  `master`; CSP part 1 only (no `connect-src`). **Function headers built locally 2026-11-30:**
+  `src/hooks.server.ts` composes `securityHeaders`, matching the six static headers (no HSTS);
+  `/admin` and descendants also receive noindex. Immutable responses are cloned and route
+  headers preserved; dead `/admin` TOML blocks removed. Live verification remains owed.
+  HTML `max-age=0, must-revalidate`, `/_app/immutable/*`
   immutable; `NODE_VERSION` 22 (20 is EOL). **Found by the build:** adapter-netlify rejects
   `[[redirects]]` in `netlify.toml` — master's file would have failed every deploy; the rules
   live in `_redirects` at the repo root. `REQUIRE_CMS_BUILD=1` goes in the Netlify UI once the
@@ -580,8 +604,9 @@ Phase 2 turns on Git-only deploys, check that a CLI draft deploy still works, or
 - **A11y:** every `.work` has `aria-label="View {title}"` that doesn't contain its visible text
   (the `01 / 70` counter) — Lighthouse `label-content-name-mismatch`. (The 1.18 contrast bug of
   `.section-title em` on the dark band went away with the band, `9a85e10`.)
-- **`/admin` has no `noindex` header and no CSP live** (checked 2026-11-25): `netlify.toml`
-  headers don't reach function responses. Set them in the app (a server hook) — after launch.
+- **Function headers still need live verification:** preview tests pass locally (2026-11-30)
+  for `/admin`, a 404 and a real QR redirect; public HTML is unchanged except generated build IDs.
+  The `next-ui` merge must compose its language handle as `sequence(lang, securityHeaders)`.
 
 ## [Later] Business features — donations, sales, currency
 
