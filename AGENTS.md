@@ -3,7 +3,7 @@
 Website for **Achin**, a New Taipei painter. Traditional Chinese (zh-TW) first, English second;
 more languages (JP, FR) later. **This is the only doc for the app:**
 Part 1 orients you, Part 2 holds every design decision. `CLAUDE.md` just points here.
-**Phase 1 code verified locally 2026-11-30 on `phase1-protect`, not merged or deployed.**
+**Phase 1 integrated into `next-ui` and verified locally 2026-12-01; not merged into `master` or deployed.**
 Other state below keeps its own verification date; server checks were not repeated.
 
 This folder is its own git repo (remote `git@github.com:jyza11/achin.uk.git`, branch
@@ -69,6 +69,11 @@ record — commit them; never edit collections only in the dashboard.** Hooks in
 `pb_hooks/lib/*.js` and is `require()`d inside the handler. Dev superuser credentials: `pocketbase/.env.dev` (git-ignored;
 create with `./pocketbase/pocketbase superuser upsert <email> <password> --dir=./pocketbase/pb_data`).
 `dev:site`, `build` and `export-content` read `PUBLIC_PB_URL` from `.env` (copy `.env.example`).
+**Isolated branch tests (2026-12-01):** `npm run dev` may reuse the main checkout's CMS,
+which does not prove this branch's backend changes. Start a disposable PocketBase copy
+explicitly with this branch's migrations/hooks, then use
+`PUBLIC_PB_URL=http://127.0.0.1:8091 npm run dev:site`. Never run test migrations against the
+main data directory. Snapshot-only preview: build with `PUBLIC_PB_URL=http://127.0.0.1:9`.
 
 **After `npx sv migrate …` or any major dependency bump:**
 `rm -rf node_modules package-lock.json && npm install`. The migrate tool edits `package.json`
@@ -81,7 +86,7 @@ and phantom `npm run check` errors. Found 2026-09-06.
 src/
 ├── app.html                 shell: Google Fonts (Cormorant Garamond, Inter Tight, JetBrains Mono); `<html lang>` placeholder
 ├── hooks.ts                 `reroute`: /en/x → the same route as /x (English pages, 2026-11-28)
-├── hooks.server.ts          one `handle` (sequence): fills `<html lang>`; the /admin security headers join it later
+├── hooks.server.ts          `sequence(lang, securityHeaders)`: fills `<html lang>` and secures function responses
 ├── app.postcss              THE global CSS entry (there is no app.css) → imports portfolio.css + tailwind base/components/utilities
 ├── lib/
 │   ├── styles/portfolio.css design tokens (:root ~line 16) + all site CSS, sections split by ═══ dividers
@@ -169,7 +174,7 @@ Achin to supply real titles/medium/size/year); frame mat colour
 ## Prototype — `next-ui` branch (2026-11-16)
 
 **This branch is a prototype of the next UI/UX version, not the live site.** `master` is what
-gets deployed; do not merge without the owner's OK. Verified 2026-11-16: `check`, `lint`,
+gets deployed; do not merge this branch into `master` without the owner's OK. Verified 2026-11-16: `check`, `lint`,
 snapshot build (157 pages), browser at 1360 px, no sideways scroll at 390 px.
 
 - **Nav, fixed order, 8 pages:** `/` · `/about` · `/gallery` (作品) · `/bidding` ·
@@ -205,7 +210,15 @@ snapshot build (157 pages), browser at 1360 px, no sideways scroll at 390 px.
 - **i18n (2026-11-28):** 中文 at `/…`, English at `/en/…`, one language per page, a 中文 /
   English switch, auto-detect on the home page (Netlify). Details: Part 2 › Languages.
   Verified 2026-11-28: `check`, `lint`, snapshot build 316 pages (158 per language, each with
-  the right `<html lang>`), browser at 1280 px and 390 px.
+   the right `<html lang>`), browser at 1280 px and 390 px.
+- **Phase 1 integration (2026-12-01, merge `5619d11`):** kept next-ui's public components,
+  language routing, richer work data and zoom viewer. All 316 prerendered pages match the
+  pre-merge snapshot build apart from generated asset/build IDs; active built CSS is unchanged.
+  The inherited no-crop CSS fix touches only the unused legacy viewer, not the `zv` viewer.
+  Check/lint, Chinese/English routes, function headers, viewer zoom and language switching pass.
+  Fresh-copy backend and export/fallback/rollback tests pass on PocketBase 0.40.3; Node 26
+  was used locally. PocketBase 0.40.6, Netlify Node 22, real-device and Netlify language-redirect
+  verification remain owed. Nothing deployed.
 - **Left behind on purpose:** the old `.lightbox` / `.lb-*` CSS in `portfolio.css` is now
   unused — delete when this branch is accepted.
 
@@ -390,7 +403,7 @@ call; built on `next-ui`, merged with it after the CMS launch).
   Interface words used by several pages live in `ui` (i18n.ts); copy for one page stays in
   that page as `{ zh, en }`. No i18n library: worth one only at three or more languages.
 - **`<html lang>`:** a placeholder in `app.html`, filled by `handle` in `src/hooks.server.ts`
-  (one `handle` built with `sequence()`; the `/admin` security headers join it later). A
+  (`sequence(lang, securityHeaders)` since 2026-12-01). A
   `$effect` in `+layout.svelte` keeps it right after client-side navigation.
 - **Switch:** "中文 / English", each language named in itself, no flags. Sidebar on desktop,
   top bar on phones (one copy visible per screen size). It links to the same page in the
@@ -618,7 +631,8 @@ is public yet (no `api` DNS record).
 
 **Phase 1 — Protect (agents; nothing goes public before it's done):**
 
-Items 2–5 below are verified on `phase1-protect` with PocketBase 0.40.3; not merged or deployed.
+Items 2–5 below were verified on `phase1-protect` and re-tested after integration into
+`next-ui` (2026-12-01) with PocketBase 0.40.3; not merged into `master` or deployed.
 PocketBase 0.40.6 and live Caddy/Netlify verification remain owed.
 
 1. ✅ cloud-init v2 (2026-11-25).
@@ -711,9 +725,9 @@ Languages.
 - **A11y:** every `.work` has `aria-label="View {title}"` that doesn't contain its visible text
   (the `01 / 70` counter) — Lighthouse `label-content-name-mismatch`. (The 1.18 contrast bug of
   `.section-title em` on the dark band went away with the band, `9a85e10`.)
-- **Function headers still need live verification:** preview tests pass locally (2026-11-30)
+- **Function headers still need live verification:** preview tests pass locally (2026-12-01)
   for `/admin`, a 404 and a real QR redirect; public HTML is unchanged except generated build IDs.
-  The `next-ui` merge must compose its language handle as `sequence(lang, securityHeaders)`.
+  `next-ui` now composes its language handle as `sequence(lang, securityHeaders)`.
 
 ## [Later] Business features — donations, sales, currency
 
