@@ -1,5 +1,9 @@
 # deploy/ — the achin.uk backend box
 
+> **Stale (2026-11-25):** this runbook still describes the September plan (Tokyo, Cloudflare,
+> Docker). Runbook v2 replaces it in phase 1. Until then, `cloud-init.yaml` (v2) is current and
+> the plan lives in `../AGENTS.md` › Part 2 › Deployment.
+
 One instance runs PocketBase behind Caddy. Everything the box needs is in
 `cloud-init.yaml`; a lost or reclaimed box is rebuilt from that file plus the
 latest backup. Design and roadmap: `../AGENTS.md` › Part 2 › Deployment.

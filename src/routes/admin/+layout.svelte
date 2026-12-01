@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '$lib/styles/admin.css';
+	import { ClientResponseError } from 'pocketbase';
 	import { pb } from '$lib/pb-browser';
 	import { pbErrorToZh } from '$lib/admin/labels';
 
@@ -35,7 +36,10 @@
 			await pb.collection('users').authWithPassword(email, password);
 			password = '';
 		} catch (err) {
-			loginError = '登入失敗，請檢查電子郵件與密碼。';
+			loginError =
+				err instanceof ClientResponseError && (err.status === 429 || err.status === 503)
+					? pbErrorToZh(err)
+					: '登入失敗，請檢查電子郵件與密碼。';
 			console.error(pbErrorToZh(err));
 		} finally {
 			loggingIn = false;

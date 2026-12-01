@@ -7,11 +7,14 @@ onRecordAfterCreateSuccess((e) => {
 	try {
 		lib.processWorkImage(e.app, e.record);
 	} catch (err) {
-		// Never fail the editor's save because of the derivative — but never leave the
-		// full-resolution upload public either, so pull the record back to draft.
+		// Quarantine the raw source; unverified image downloads are blocked independently.
 		lib.markFailed(e.app, e.record, err);
 	}
 	e.next();
+}, 'works');
+
+onFileDownloadRequest((e) => {
+	require(`${__hooks}/lib/works_images.js`).guardPublicImageDownload(e);
 }, 'works');
 
 onRecordAfterUpdateSuccess((e) => {

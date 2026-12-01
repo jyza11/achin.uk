@@ -1,15 +1,21 @@
 #cloud-config
-# achin.uk backend — one file provisions the whole box.
+# achin.uk backend — one file provisions the whole box. v2 (2026-11-25).
 #
-# Target: AWS EC2 t4g.micro (arm64), Ubuntu Server 24.04 LTS, ap-northeast-1.
+# Targets: AWS EC2 t4g.small (arm64) or Vultr (amd64), Ubuntu Server 26.04 LTS
+# (tested 2026-11-29; 24.04 also passed on 2026-11-25). One file for both: the
+# PocketBase installer picks the CPU build with dpkg.
 # Paste this as "User data" at launch (see deploy/README.md). Before pasting:
 #   1. replace REPLACE_WITH_YOUR_PUBLIC_KEY with your ed25519 public key (one line)
 # Nothing else in this file is secret. Do not add secrets here — user-data is
 # readable from inside the instance by any process.
 #
-# What it does, in order: users/SSH → swap → packages → config files →
-# Caddy repo + install → Docker → ufw → fail2ban → PocketBase (arm64, sha256
-# verified) as a systemd service on 127.0.0.1:8090 → Caddy reverse proxy.
+# What it does, in order: users/SSH → swap → packages → config files → one
+# script (/usr/local/sbin/achin-provision.sh) that does Caddy repo + install →
+# ufw → fail2ban → PocketBase (sha256 verified) as a systemd service on
+# 127.0.0.1:8090 → Caddy reverse proxy.
+# runcmd runs that one script. It stops at the first failed step, so
+# `cloud-init status` shows an error instead of a half-built box.
+# Its log: /var/log/achin-provision.log
 
 hostname: achin-api
 fqdn: api.achin.uk
@@ -19,12 +25,13 @@ locale: C.UTF-8
 
 # Only this user exists. No default "ubuntu" user, no root login, no passwords.
 # NOPASSWD sudo is deliberate: the SSH key is the auth boundary (key-only SSH,
-# security group limits port 22 to the owner's IP), and agents need
-# non-interactive sudo for rsync/restart. This is the standard cloud-image model.
+# the AWS security group or Vultr firewall group limits port 22 to the owner's
+# IP), and agents need non-interactive sudo for rsync/restart. This is the
+# standard cloud-image model.
 users:
   - name: achin
     gecos: achin.uk admin
-    groups: [sudo, docker]
+    groups: [sudo]
     shell: /bin/bash
     sudo: ALL=(ALL) NOPASSWD:ALL
     lock_passwd: true
@@ -34,7 +41,8 @@ users:
 ssh_pwauth: false
 disable_root: true
 
-# 1 GB RAM box: 2 GB swap so an image-processing burst never OOM-kills PocketBase.
+# Small box (AWS t4g.small has 2 GB RAM, the Vultr plan 1 GB): 2 GB swap so an
+# image-processing burst never OOM-kills PocketBase.
 swap:
   filename: /swapfile
   size: 2G
@@ -43,6 +51,7 @@ swap:
 package_update: true
 package_upgrade: true
 packages:
+  - openssh-server # on every cloud image; listed because achin-provision.sh restarts it
   - ufw
   - fail2ban
   - unattended-upgrades
@@ -54,12 +63,12 @@ packages:
   - debian-keyring
   - debian-archive-keyring
   - rsync
-  - docker.io
-  - docker-compose-v2
 
 write_files:
   # --- SSH: keys only, no root, few tries ---------------------------------
-  - path: /etc/ssh/sshd_config.d/60-hardening.conf
+  #     sshd keeps the FIRST value it reads for each setting, so 00- wins over
+  #     50-cloud-init.conf and provider defaults (Vultr enables password login).
+  - path: /etc/ssh/sshd_config.d/00-hardening.conf
     permissions: "0644"
     content: |
       PasswordAuthentication no
@@ -91,26 +100,43 @@ write_files:
       Unattended-Upgrade::Remove-Unused-Dependencies "true";
       Unattended-Upgrade::Automatic-Reboot "true";
       Unattended-Upgrade::Automatic-Reboot-Time "20:00";
+      // Lets Caddy's security updates install automatically. This Origin and
+      // Codename is what Caddy's repo Release file declares.
+      Unattended-Upgrade::Origins-Pattern { "origin=cloudsmith/caddy/stable,codename=any-version"; };
+      // Keeps our edited /etc/caddy/Caddyfile when a new Caddy ships a new default.
+      // Without --force-confold, unattended-upgrades skips any package that
+      // would ask a config-file question. It applies to every apt run, but only
+      // matters for config files edited on this box (today: the Caddyfile).
+      Dpkg::Options { "--force-confdef"; "--force-confold"; };
 
-  # --- PocketBase installer: pinned version, sha256 verified, arm64 ----------
+  # --- PocketBase installer: pinned version, sha256 verified, arm64 or amd64 --
   - path: /usr/local/sbin/install-pocketbase.sh
     permissions: "0755"
     content: |
       #!/usr/bin/env bash
       # Installs a pinned PocketBase release to /opt/pocketbase after verifying
-      # its sha256 against the value recorded here (taken from the release's
-      # checksums.txt). To upgrade: change VERSION and SHA256 together, re-run.
+      # its sha256 against the values recorded here (taken from the release's
+      # checksums.txt). To upgrade: change VERSION and both SHA256 values
+      # together, re-run.
       set -euo pipefail
-      VERSION="0.40.3"
-      SHA256="d5092815259f5bc2dffabf6a71da2168851c8d75c04d6e56f6e7a38c48941c70"
-      ZIP="pocketbase_${VERSION}_linux_arm64.zip"
+      VERSION="0.40.6"
+      ARCH="$(dpkg --print-architecture)"
+      case "$ARCH" in
+        arm64) SHA256="d22c66ceb67ca92b7d767f36d826e848a276bcfa3c197ead20bf87c42208984f" ;;
+        amd64) SHA256="0e1f609158ed945f809f8a02ae012aa0427129c66ebb63c1aee76f2c0309373f" ;;
+        *) echo "unsupported architecture: $ARCH" >&2; exit 1 ;;
+      esac
+      ZIP="pocketbase_${VERSION}_linux_${ARCH}.zip"
       URL="https://github.com/pocketbase/pocketbase/releases/download/v${VERSION}/${ZIP}"
       tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-      curl -fsSL -o "$tmp/$ZIP" "$URL"
+      curl -fsSL --retry 3 -o "$tmp/$ZIP" "$URL"
       echo "${SHA256}  $tmp/$ZIP" | sha256sum -c -
+      unzip -o -q "$tmp/$ZIP" pocketbase -d "$tmp"
       mkdir -p /opt/pocketbase
-      unzip -o -q "$tmp/$ZIP" pocketbase -d /opt/pocketbase
-      chmod 0755 /opt/pocketbase/pocketbase
+      install -m 0755 "$tmp/pocketbase" /opt/pocketbase/pocketbase.new
+      # A rename works while PocketBase is running; unzip -o over a running
+      # binary fails with "Text file busy".
+      mv -f /opt/pocketbase/pocketbase.new /opt/pocketbase/pocketbase
       /opt/pocketbase/pocketbase --version
 
   # --- PocketBase environment: the ONLY place secrets go on this box. Root-only;
@@ -165,8 +191,9 @@ write_files:
       WantedBy=multi-user.target
 
   # --- Caddy: one global file, every site is a drop-in under /etc/caddy/sites/.
-  #     defer: true → written AFTER the caddy package installs, so the package's
-  #     default Caddyfile does not win over this one. ------------------------
+  #     defer: true writes these late in boot, but still BEFORE runcmd installs
+  #     Caddy, so achin-provision.sh installs it with --force-confold to keep
+  #     this Caddyfile (v1 stopped at dpkg's question here). ------------------
   - path: /etc/caddy/Caddyfile
     permissions: "0644"
     defer: true
@@ -179,43 +206,84 @@ write_files:
     defer: true
     content: |
       api.achin.uk {
-      	encode gzip
-      	# PocketBase listens on loopback only; Caddy terminates TLS.
+      	# The dashboard and every superuser-only route answer 404 from the internet.
+      	# Use them through the SSH tunnel. pbc_3142635823 is the fixed ID of _superusers.
+      	# Repeated path lines are OR'd. Batch is blocked because Caddy can't see the
+      	# requests inside it. The site and /admin use none of these routes.
+      	@superuser {
+      		path /_ /_/*
+      		path /api/collections/_superusers /api/collections/_superusers/*
+      		path /api/collections/pbc_3142635823 /api/collections/pbc_3142635823/*
+      		path /api/collections /api/collections/import /api/collections/meta/*
+      		path /api/settings /api/settings/* /api/backups /api/backups/*
+      		path /api/logs /api/logs/* /api/crons /api/crons/* /api/batch
+      	}
+      	respond @superuser 404
+      	encode zstd gzip
+      	# PocketBase listens on loopback only; Caddy terminates TLS and adds X-Forwarded-For.
       	reverse_proxy 127.0.0.1:8090
       }
 
-runcmd:
-  # Caddy from its official apt repository (the documented install path).
-  - curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-  - curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | tee /etc/apt/sources.list.d/caddy-stable.list
-  - apt-get update
-  - DEBIAN_FRONTEND=noninteractive apt-get install -y caddy
-  # Docker (Ubuntu packages, arm64) — for later services, not for PocketBase.
-  - systemctl enable --now docker
-  # Firewall: deny in, allow out, open only what Caddy and SSH need. The AWS
-  # security group is the primary control; ufw is defence in depth.
-  - ufw default deny incoming
-  - ufw default allow outgoing
-  - ufw allow 22/tcp
-  - ufw allow 80/tcp
-  - ufw allow 443/tcp
-  - ufw --force enable
-  - systemctl enable --now fail2ban
-  - systemctl restart ssh
-  # PocketBase: system user, data tree, pinned binary, service.
-  - useradd --system --home /srv/achin --shell /usr/sbin/nologin pocketbase || true
-  - mkdir -p /srv/achin/pb_data /srv/achin/pb_migrations /srv/achin/pb_hooks
-  - chown -R pocketbase:pocketbase /srv/achin
-  - chmod 0750 /srv/achin
-  - /usr/local/sbin/install-pocketbase.sh
-  - systemctl daemon-reload
-  - systemctl enable --now pocketbase
-  # Caddy picks up the deferred config files.
-  - mkdir -p /etc/caddy/sites
-  - systemctl enable caddy
-  - systemctl restart caddy
-  # Evidence for the first login.
-  - sleep 3
-  - curl -s -o /dev/null -w 'pocketbase health HTTP %{http_code}\n' http://127.0.0.1:8090/api/health | tee /var/log/achin-provision.log
+  # --- Provisioning script: runs once from runcmd. set -e stops it at the first
+  #     failed step, so cloud-init reports an error, not a half-built box. -----
+  - path: /usr/local/sbin/achin-provision.sh
+    permissions: "0755"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      exec > >(tee -a /var/log/achin-provision.log) 2>&1
+      echo "achin-provision start $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-final_message: "achin-api provisioned in $UPTIME seconds. Next: deploy/README.md › After first boot."
+      # Caddy from its official apt repository (the documented install path).
+      curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --batch --yes --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+      curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
+      # Wait up to 5 min for the apt lock: on a fresh boot, Ubuntu's daily apt
+      # job often holds it, and set -e would stop the whole script.
+      apt-get -o DPkg::Lock::Timeout=300 update
+      # cloud-init already wrote our Caddyfile (defer: true runs before runcmd),
+      # so dpkg would stop at a config-file question; this keeps ours.
+      DEBIAN_FRONTEND=noninteractive apt-get install -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold caddy
+
+      # Firewall: deny in, allow out, open only what Caddy and SSH need. The AWS
+      # security group or Vultr firewall group is the primary control; ufw is
+      # defence in depth (and the only firewall on a Vultr box without a group).
+      ufw default deny incoming
+      ufw default allow outgoing
+      ufw allow 22/tcp
+      ufw allow 80/tcp
+      ufw allow 443/tcp
+      ufw --force enable
+      systemctl enable --now fail2ban
+      systemctl restart ssh
+
+      # PocketBase: system user, data tree, pinned binary, service.
+      id pocketbase >/dev/null 2>&1 || useradd --system --home /srv/achin --shell /usr/sbin/nologin pocketbase
+      mkdir -p /srv/achin/pb_data /srv/achin/pb_migrations /srv/achin/pb_hooks
+      chown -R pocketbase:pocketbase /srv/achin
+      chmod 0750 /srv/achin
+      /usr/local/sbin/install-pocketbase.sh
+      systemctl daemon-reload
+      systemctl enable --now pocketbase
+
+      # Caddy picks up the deferred config files.
+      caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      systemctl enable caddy
+      systemctl restart caddy
+
+      # Evidence for the first login. Allow 60 s: the first start can be slow on
+      # a small box.
+      code=000
+      for _ in $(seq 60); do
+        code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/api/health || true)"
+        [ "$code" = "200" ] && break
+        sleep 1
+      done
+      echo "pocketbase health HTTP $code"
+      [ "$code" = "200" ] || exit 1
+      systemctl is-active --quiet caddy || { echo "caddy is not active" >&2; exit 1; }
+      echo "achin-provision done $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+runcmd:
+  - /usr/local/sbin/achin-provision.sh
+
+final_message: "achin-api: cloud-init finished after $UPTIME s. Check: cloud-init status --long; sudo tail -3 /var/log/achin-provision.log"

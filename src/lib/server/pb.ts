@@ -1,7 +1,5 @@
 import PocketBase from 'pocketbase';
-import { building } from '$app/environment';
 import { env } from '$env/dynamic/public';
-import { env as privateEnv } from '$env/dynamic/private';
 
 // Server-only client. Pages fetch in `+page.server.ts` so crawlers get full HTML
 // (see AGENTS.md › CMS design › SEO rule). No auth: the site reads public rows only.
@@ -28,24 +26,4 @@ export function pbErrorSummary(err: unknown): string {
 	if (code) return `${code} (${PB_URL})`;
 	if (e?.status) return `HTTP ${e.status}: ${e.message ?? ''}`.trim();
 	return e?.message ?? String(err);
-}
-
-/**
- * Guards `npm run build` (prerendering, see AGENTS.md › Deployment) against silently shipping
- * a stale committed snapshot when the CMS is unreachable or empty: once `REQUIRE_CMS_BUILD=1`
- * is set (production, once the API is public), it throws loudly instead of falling back; until
- * then it warns loudly and lets the caller fall back to the snapshot exported at `exportedAt`.
- * A no-op outside of `building` — dev server / preview keep the existing silent fallback, which
- * callers still log themselves.
- */
-export function guardBuildFallback(what: string, reason: string, exportedAt: string): void {
-	if (!building) return;
-	if (privateEnv.REQUIRE_CMS_BUILD === '1') {
-		throw new Error(
-			`[build] Refusing to prerender ${what}: ${reason}. REQUIRE_CMS_BUILD=1 forbids falling back to the committed content snapshot.`
-		);
-	}
-	console.warn(
-		`[build] CMS unreachable — building ${what} from the committed snapshot exported ${exportedAt}: ${reason}`
-	);
 }
