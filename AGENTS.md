@@ -3,7 +3,7 @@
 Website for **Achin**, a New Taipei painter. Traditional Chinese (zh-TW) first, English second;
 more languages (JP, FR) later. **This is the only doc for the app:**
 Part 1 orients you, Part 2 holds every design decision. `CLAUDE.md` just points here.
-**Phase 1 code verified locally 2026-11-30 on `phase1-protect`, not merged or deployed.**
+**Phase 1 code verified locally 2026-12-02 on `phase1-protect` (PocketBase 0.40.3 and 0.40.6), not merged or deployed.**
 Other state below keeps its own verification date; server checks were not repeated.
 
 This folder is its own git repo (remote `git@github.com:jyza11/achin.uk.git`, branch
@@ -496,9 +496,15 @@ is public yet (no `api` DNS record).
 - **Superuser never reachable from the internet:** Caddy answers 404 for the dashboard and every
   superuser-only route (by name and by the fixed ID `pbc_3142635823`), plus collection
   management, settings, backups, logs, crons and batch. Tested with case and %-encoding tricks.
+  A second matcher (2026-12-02, repo file only until cutover) blocks `/api/collections/<c>`,
+  `…/truncate` and `…/impersonate/<id>` for every collection; records, users' auth, files and
+  realtime stay open.
   PocketBase alone accepts `_SUPERUSERS`. The Phase 1 hook (locally verified 2026-11-30,
   not deployed) refuses superuser password/OTP/OAuth2/refresh requests carrying
-  `X-Forwarded-For`; direct tunnel requests keep working. The dashboard is used through
+  `X-Forwarded-For`; direct tunnel requests keep working. Since 2026-12-02 a global hook also
+  refuses **any** request made with a superuser token that carries `X-Forwarded-For` (403), so a
+  tunnel-issued token can't be reused through Caddy. Artist, editor and anonymous requests are
+  unaffected. The dashboard is used through
   `ssh -N -L 18090:127.0.0.1:8090`.
 - **Firewall:** AWS security group: 22 from the owner's IP only; 80/443 open (IPv4 and IPv6).
   ufw default-deny as defence in depth.
@@ -517,8 +523,9 @@ is public yet (no `api` DNS record).
 
 **Phase 1 — Protect (agents; nothing goes public before it's done):**
 
-Items 2–5 below are verified on `phase1-protect` with PocketBase 0.40.3; not merged or deployed.
-PocketBase 0.40.6 and live Caddy/Netlify verification remain owed.
+Items 2–5 below are verified on `phase1-protect` with PocketBase 0.40.3 and 0.40.6 (2026-12-02); not
+merged or deployed. Live Caddy/Netlify verification remains owed. Caddy wasn't installed locally,
+so the new matcher is checked only as a regex table.
 
 1. ✅ cloud-init v2 (2026-11-25).
 2. ✅ Migration (2026-11-30): `original` hidden and blocked for visitors; a server-only processed-file field,
@@ -528,6 +535,9 @@ PocketBase 0.40.6 and live Caddy/Netlify verification remain owed.
 3. ✅ Hooks (2026-11-30): the pipeline checks the new field, not the filename; a failed resize moves the raw
    file into `original`; superuser logins that came through Caddy are refused.
    Verified with synthetic GPS JPEG, `_web` replacement, corrupt JPEG, title-only edit and forwarded password/refresh requests.
+   2026-12-02: a failed resize now shows 「圖片處理失敗…」 in /admin and keeps the draft for a retry;
+   the failure log includes the error text; superuser tokens are refused on every forwarded request
+   (list, collection edit, truncate, impersonate, file token, settings, realtime: all 403, DB unchanged).
 4. ✅ `/admin` (2026-11-30): AVIF out of the picker/message; Chinese 429/503 messages shown at login.
    Verified: check/lint, real PocketBase 429 visible in browser; 503 rendering tested with an injected response.
 5. ✅ Fix A (2026-11-30): `netlify.toml` exports, then builds only from the snapshot.
