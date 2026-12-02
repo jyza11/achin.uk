@@ -41,7 +41,8 @@ export const formLabels = {
 	sortHint: '數字小的排前面',
 	deleteConfirm: '確定要刪除這件作品？此動作無法復原。',
 	missingImage: '請選擇圖片。',
-	missingTitle: '請輸入中文標題。'
+	missingTitle: '請輸入中文標題。',
+	imageProcessingFailed: '圖片處理失敗，作品已改為草稿，請重新上傳 JPEG。'
 } as const;
 
 /** Turn a PocketBase error into a 中文 message an artist/editor can act on. */

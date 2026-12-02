@@ -72,11 +72,18 @@ function markFailed(app, record, err) {
 		fresh.set('image_processed', '');
 		fresh.set('status', 'draft');
 		app.saveNoValidate(fresh);
-		console.log('[works_images] FAILED ' + record.id + ' — raw image quarantined in original');
+		console.log(
+			'[works_images] FAILED ' + record.id + ' — raw image quarantined in original: ' + String(err)
+		);
 	} catch (quarantineError) {
 		// Fail closed at download even if disk/database errors prevent the quarantine save.
 		console.log(
-			'[works_images] FAILED ' + record.id + ' — quarantine failed; image download blocked'
+			'[works_images] FAILED ' +
+				record.id +
+				' — quarantine failed; image download blocked: ' +
+				String(err) +
+				'; quarantine error: ' +
+				String(quarantineError)
 		);
 	}
 }
