@@ -6,4 +6,11 @@ function refuseForwarded(e) {
 	e.next();
 }
 
-module.exports = { refuseForwarded };
+function refuseForwardedSuperuser(e) {
+	if (e.auth && e.auth.isSuperuser()) {
+		return refuseForwarded(e);
+	}
+	e.next();
+}
+
+module.exports = { refuseForwarded, refuseForwardedSuperuser };
