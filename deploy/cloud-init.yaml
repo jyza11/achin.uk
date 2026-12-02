@@ -219,6 +219,12 @@ write_files:
       		path /api/logs /api/logs/* /api/crons /api/crons/* /api/batch
       	}
       	respond @superuser 404
+      	# A second lock for collection management, including other auth collections.
+      	# Keep this separate: path + path_regexp in one matcher would be AND, not OR.
+      	# Records and users' auth routes stay open; the hook rejects forwarded superusers
+      	# on shared file-token and realtime routes without blocking artist accounts.
+      	@collectionManagement path_regexp collectionManagement (?i)^/api/collections/[^/]+(/?$|/truncate/?$|/impersonate/[^/]+/?$)
+      	respond @collectionManagement 404
       	encode zstd gzip
       	# PocketBase listens on loopback only; Caddy terminates TLS and adds X-Forwarded-For.
       	reverse_proxy 127.0.0.1:8090
