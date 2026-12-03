@@ -627,8 +627,10 @@ is public yet (no `api` DNS record).
   bucket dies with the account), keep 14, plus one restore drill: **right after Achin's first
   edit** (owner, 2026-12-03). Until then a stopgap: PocketBase's daily backup on the server's own
   disk (`0 19 * * *` = 03:00 Taiwan, keep 7; the owner sets it in the dashboard through the
-  tunnel), and a full copy pulled to the owner's Mac, outside every git repo, before the Phase 1
-  cutover. The stopgap does not survive losing the server or the AWS account.
+  tunnel), and a full copy pulled to the owner's Mac before the Phase 1 cutover, kept in
+  `pocketbase/pb_data/backups/server/` with dated names (owner, 2026-12-03). Git ignores all of
+  `pb_data/`; never force it in with `git add -f`: the copies hold password hashes and the
+  originals with GPS. The stopgap does not survive losing the server or the AWS account.
 - **Deploys:** Netlify builds from GitHub `master` once linked (phase 2); CLI deploys from the
   Mac stop then. Deploy previews and branch deploys off.
   **Live 2026-12-03:** draft `6b117c79` (master `ece248e`, 2026-10-24 snapshot) was tested, then
