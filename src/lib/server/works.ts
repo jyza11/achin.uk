@@ -10,6 +10,8 @@ export type WorksSource = 'cms' | 'snapshot';
 type WorkRecord = RecordModel & {
 	title_zh: string;
 	title_en: string;
+	description_zh?: string;
+	description_en?: string;
 	year: number | null;
 	medium: string;
 	size: string;
@@ -23,9 +25,15 @@ function bilingual(zh: string, en: string): string {
 	return zh || en;
 }
 
-function toWork(pb: ReturnType<typeof pbClient>, r: WorkRecord): Work {
+function toWork(pb: ReturnType<typeof pbClient>, r: WorkRecord, collection: WorksCollection): Work {
 	const title = bilingual(r.title_zh, r.title_en);
 	return {
+		id: r.id,
+		collection,
+		titleZh: r.title_zh ?? '',
+		titleEn: r.title_en ?? '',
+		descriptionZh: r.description_zh ?? '',
+		descriptionEn: r.description_en ?? '',
 		// Width-only thumb = resize, keep aspect, never crop (art direction). The stored
 		// `image` is already the 2400px web copy (pb_hooks/works_images.pb.js) — the
 		// grid asks for 1600, the lightbox gets the full web copy.
@@ -66,7 +74,7 @@ export async function loadWorks(
 			signal: AbortSignal.timeout(PB_TIMEOUT_MS)
 		});
 		if (records.length > 0) {
-			return { works: records.map((r) => toWork(pb, r)), source: 'cms' };
+			return { works: records.map((r) => toWork(pb, r, collection)), source: 'cms' };
 		}
 		// An empty CMS response must not blank the gallery.
 		reason = `PocketBase at ${PB_URL} is reachable but returned zero published "${collection}" works`;
@@ -78,4 +86,10 @@ export async function loadWorks(
 		`[works] ${reason}, using the committed snapshot (exported ${snapshotMeta.exported_at})`
 	);
 	return { works, source: 'snapshot' };
+}
+
+/** Paintings then sketches — every published work, for /works and its detail pages. */
+export async function loadAllWorks(): Promise<Work[]> {
+	const [gallery, sketch] = await Promise.all([loadWorks('gallery'), loadWorks('sketch')]);
+	return [...gallery.works, ...sketch.works];
 }

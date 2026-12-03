@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import type { Work } from '$lib/data/works';
+	import { labelled, langAttr, langOf, localize, mediumLabel, t, ui, workTitle } from '$lib/i18n';
 	import { lightboxStore } from '$lib/stores/lightbox';
 
 	interface Props {
@@ -8,6 +10,7 @@
 	}
 
 	let { works = [], limit = null }: Props = $props();
+	const lang = $derived(langOf(page.url.pathname));
 
 	// Validate limit: null/undefined → show all; finite non-negative number → slice;
 	// anything else (NaN, negative, Infinity) → show all (defensive — these would
@@ -57,6 +60,7 @@
 -->
 <div class="works">
 	{#each visible as work, i (i)}
+		{@const title = workTitle(work, lang)}
 		<div
 			class="work"
 			data-shape={(i % 7) + 1}
@@ -64,28 +68,53 @@
 			tabindex="0"
 			onclick={() => openLightbox(i)}
 			onkeydown={(event) => handleKey(event, i)}
-			aria-label="View {work.title}"
+			aria-label={labelled(t(ui.view, lang), title.text, lang)}
 		>
 			<div class="frame">
-				<img src={work.src} alt={work.alt} loading="lazy" />
+				<img src={work.src} alt={title.text} loading="lazy" />
 			</div>
-			<div class="label">{work.title}</div>
+			<div class="label" lang={langAttr(title.lang, lang)}>{title.text}</div>
 
 			<div class="mobile-details">
 				<div class="md-counter">
 					{String(i + 1).padStart(2, '0')} / {String(visible.length).padStart(2, '0')}
 				</div>
-				<h3 class="md-title">{work.title}</h3>
+				<h3 class="md-title" lang={langAttr(title.lang, lang)}>{title.text}</h3>
 				{#if work.year || work.medium}
-					<div class="md-year">{[work.year, work.medium].filter(Boolean).join(' · ')}</div>
+					<div class="md-year">
+						{[work.year, mediumLabel(work.medium, lang)].filter(Boolean).join(' · ')}
+					</div>
 				{/if}
 				{#if work.size}
 					<div class="md-dim">{work.size}</div>
 				{/if}
 				{#if work.sold}
-					<div class="md-status">Sold</div>
+					<div class="md-status">{t(ui.sold, lang)}</div>
 				{/if}
+				<!-- Phones have no zoom viewer here, so this is their way to the work's own page. -->
+				<a
+					class="md-link"
+					href={localize(`/works/${work.id}`, lang)}
+					onclick={(event) => event.stopPropagation()}
+				>
+					{t(ui.details, lang)} →
+				</a>
 			</div>
 		</div>
 	{/each}
 </div>
+
+<style>
+	.md-link {
+		display: inline-block;
+		margin-top: 18px;
+		padding: 10px 0 2px;
+		font-family: var(--mono);
+		font-size: 11px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--oxblood);
+		border-bottom: 1px solid currentColor;
+		text-decoration: none;
+	}
+</style>

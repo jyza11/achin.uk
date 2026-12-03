@@ -6,8 +6,10 @@
 	<html> would have turned the page black under near-black text. The white
 	canvas now lives on `html body` in portfolio.css; `bg-white` here is just
 	a belt-and-braces paint for the area outside the body box.
+	The lang placeholder on <html> is filled per page by src/hooks.server.ts (zh-TW, or en
+	under /en/…). Keep that token out of comments: the hook replaces its first match.
 -->
-<html lang="zh-TW" class="bg-white">
+<html lang="%lang%" class="bg-white">
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />

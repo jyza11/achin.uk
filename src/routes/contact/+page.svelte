@@ -1,16 +1,19 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import BiText from '$lib/components/BiText.svelte';
+	import Tx from '$lib/components/Tx.svelte';
+	import { langAttr, langOf, pick, t, ui } from '$lib/i18n';
 	import { bi } from '$lib/text';
 
 	// Contact copy + details come from CMS content_blocks (fallback: the 2026-10-24 text below).
 	// The paintings hang at Hacha, Achin's restaurant in Tamsui — there is no studio.
-	// `contact.hours` is one line per row, "label | value"; the 中文 and English rows pair by
-	// line number (label from each language, value from English, else 中文).
+	// `contact.hours` is one line per row, "label | value", in each language.
 	// Email and Instagram rows render only when the block has a value — no placeholders on a
 	// live site. The fake contact form was removed 2026-10-24 (it dropped every message);
 	// a real form (Netlify Forms) is a later slice.
 	let { data } = $props();
 	const b = $derived(data.blocks);
+	const lang = $derived(langOf(page.url.pathname));
 	const title = $derived(bi(b['contact.title'], { zh: '拜訪預約', en: 'Book a visit' }));
 	const headline = $derived(
 		bi(b['contact.headline'], {
@@ -37,59 +40,54 @@
 	const instagram = $derived(
 		(b['contact.instagram']?.en || b['contact.instagram']?.zh || '').trim()
 	);
+	const text = {
+		email: { zh: '電子郵件', en: 'Email' },
+		address: { zh: '地址', en: 'Address' }
+	};
 
-	function rows(text: string): string[][] {
-		return text
+	const hoursShown = $derived(pick(hoursText, lang));
+	const hours = $derived(
+		hoursShown.text
 			.split('\n')
 			.map((l) => l.split('|').map((s) => s.trim()))
-			.filter((r) => r.length === 2 && r[0]);
-	}
-	const hours = $derived.by(() => {
-		const zh = rows(hoursText.zh);
-		const en = rows(hoursText.en);
-		return Array.from({ length: Math.max(zh.length, en.length) }, (_, i) => ({
-			zh: zh[i]?.[0] ?? '',
-			en: en[i]?.[0] ?? '',
-			value: en[i]?.[1] ?? zh[i]?.[1] ?? ''
-		}));
-	});
-	const lines = (text: string) => text.split('\n').filter((l) => l.trim());
+			.filter((r) => r.length === 2 && r[0])
+	);
+	const addressShown = $derived(pick(address, lang));
+	const lines = (value: string) => value.split('\n').filter((l) => l.trim());
 </script>
 
 <svelte:head>
-	<title>合作 · Contact — 阿晉 Achin</title>
+	<title>{t(ui.nav.contact, lang)} — {t(ui.site, lang)}</title>
 </svelte:head>
 
 <section class="band">
 	<header class="section-head">
 		<div>
-			<span class="section-num">合作 · Contact</span>
-			<h1 class="section-title">{title.zh}<span class="title-en" lang="en">{title.en}</span></h1>
+			<span class="section-num">{t(ui.nav.contact, lang)}</span>
+			<h1 class="section-title"><Tx text={title} /></h1>
 		</div>
-		<div class="section-aside">淡水 · <span lang="en">Tamsui</span></div>
+		<div class="section-aside">{t(ui.place, lang)}</div>
 	</header>
 
 	<div class="visit">
 		<div class="visit-text">
-			<h2>{headline.zh}<span class="title-en" lang="en">{headline.en}</span></h2>
+			<h2><Tx text={headline} /></h2>
 			<BiText text={intro} />
-			<div class="hours">
-				{#each hours as row}
-					<div class="hours-row" class:closed={/request|closed|休/i.test(row.value)}>
-						<span
-							>{row.zh}{#if row.en}&nbsp;<span lang="en">{row.en}</span>{/if}</span
-						>
-						<span>{row.value}</span>
+			<div class="hours" lang={langAttr(hoursShown.lang, lang)}>
+				{#each hours as [label, value]}
+					<div class="hours-row" class:closed={/request|closed|休/i.test(value)}>
+						<span>{label}</span>
+						<span>{value}</span>
 					</div>
 				{/each}
 			</div>
 		</div>
 
 		<div class="visit-card">
-			<h3>聯絡 · <span lang="en">Contact</span></h3>
+			<h3>{t(ui.nav.contact, lang)}</h3>
 			{#if contactEmail}
 				<div class="row">
-					<span class="k">Email</span>
+					<span class="k">{t(text.email, lang)}</span>
 					<span class="v"><a href="mailto:{contactEmail}">{contactEmail}</a></span>
 				</div>
 			{/if}
@@ -103,14 +101,9 @@
 					</span>
 				</div>
 			{/if}
-			<h3 class="addr-head">地址 · <span lang="en">Address</span></h3>
-			<div class="addr">
-				{#each lines(address.zh) as l}{l}<br />{/each}
-				{#if address.en}
-					<span lang="en"
-						>{#each lines(address.en) as l}{l}<br />{/each}</span
-					>
-				{/if}
+			<h3 class="addr-head">{t(text.address, lang)}</h3>
+			<div class="addr" lang={langAttr(addressShown.lang, lang)}>
+				{#each lines(addressShown.text) as l}{l}<br />{/each}
 			</div>
 		</div>
 	</div>

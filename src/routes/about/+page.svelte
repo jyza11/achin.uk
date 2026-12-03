@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import profilePic from '$lib/assets/pro.jpg';
 	import BiText from '$lib/components/BiText.svelte';
+	import Tx from '$lib/components/Tx.svelte';
+	import { langOf, localize, t, ui } from '$lib/i18n';
 	import { bi } from '$lib/text';
 
 	// Text comes from the CMS `content_blocks` (edited by the artist); each block falls back
@@ -8,10 +11,11 @@
 	// Name rule: never the full Chinese name — 中文 uses 阿晉（Achin）, English Achin.
 	let { data } = $props();
 	const b = $derived(data.blocks);
+	const lang = $derived(langOf(page.url.pathname));
 	const title = $derived(
-		bi(b['about.title'], {
-			zh: '從牆面塗鴉到心靈重塑',
-			en: 'From painted walls to a reshaped inner world'
+		bi(b['about.concept_title'], {
+			zh: '物質人格',
+			en: 'Material Persona'
 		})
 	);
 	const quote = $derived(
@@ -20,10 +24,11 @@
 			en: 'I put myself into the canvas and let the figures in it talk to each other, until they fall quiet and find their balance.'
 		})
 	);
-	const statement = $derived(
-		bi(b['about.statement'], {
-			zh: '阿晉（Achin）出身台灣高雄，1996 年第一家店開張時，拿起油漆刷把店裡的牆壁一面面畫滿，開啟了無師自通的創作之路。',
-			en: 'Achin (阿晉) comes from Kaohsiung, Taiwan. When his first shop opened in 1996, he picked up a house-painting brush and filled its walls one by one, setting out on his path as a self-taught artist.'
+	// Core idea (next-version spec, 2026-11-16) — replaces the life story on this page.
+	const concept = $derived(
+		bi(b['about.concept'], {
+			zh: '阿晉的創作圍繞一個核心：面具與新陳代謝。他稱之為「物質人格」——整形和濃妝、名牌和豪車，都是面具的一種。\n\n畫面裡反覆出現的綠蝙蝠俠帽、假面面具、黑白斑馬線與黑彈簧，都是面具、防禦與慾望的象徵。\n\n影響他的畫家：米羅、畢卡索、George Condo、Philip Guston、Nicolas Party。',
+			en: 'One idea runs through Achin’s work: the mask, and how it renews itself. He calls it the Material Persona — cosmetic surgery and heavy make-up, designer labels and expensive cars are all kinds of mask.\n\nThe green Batman cowl, the masquerade mask, the black-and-white zebra crossing and the black spring that keep returning in his pictures all stand for mask, defence and desire.\n\nPainters who shaped him: Miró, Picasso, George Condo, Philip Guston, Nicolas Party.'
 		})
 	);
 	const practiceTitle = $derived(
@@ -38,54 +43,34 @@
 			en: "Achin's work draws on Miró, Picasso and Kandinsky, combined with what he sees as the fusion of contemporary Taiwan."
 		})
 	);
-	const cta = $derived(
-		bi(b['about.cta'], {
-			zh: '原作展示於淡水黑客茶舖。',
-			en: 'The original paintings hang at Hacha in Tamsui.'
-		})
-	);
 </script>
 
 <svelte:head>
-	<title>關於 · About — 阿晉 Achin</title>
+	<title>{t(ui.nav.about, lang)} — {t(ui.site, lang)}</title>
 </svelte:head>
 
 <section class="band">
 	<header class="section-head">
 		<div>
-			<span class="section-num">關於藝術家 · About the artist</span>
-			<h1 class="section-title">{title.zh}<span class="title-en" lang="en">{title.en}</span></h1>
+			<span class="section-num">{t(ui.nav.about, lang)}</span>
+			<h1 class="section-title"><Tx text={title} /></h1>
 		</div>
-		<div class="section-aside">淡水 · <span lang="en">Tamsui</span></div>
 	</header>
 
 	<div class="statement">
 		<div class="statement-portrait">
-			<img src={profilePic} alt="阿晉 Achin" />
+			<img src={profilePic} alt={t(ui.site, lang)} />
 		</div>
 		<div>
-			<p class="pq">
-				{quote.zh}{#if quote.en}<span class="title-en" lang="en">{quote.en}</span>{/if}
-			</p>
-			<BiText text={statement} />
+			<p class="pq"><Tx text={quote} /></p>
+			<BiText text={concept} />
 
-			<h2 class="practice-title">
-				{practiceTitle.zh}<span class="title-en" lang="en">{practiceTitle.en}</span>
-			</h2>
+			<h2 class="practice-title"><Tx text={practiceTitle} /></h2>
 			<BiText text={practice} headings />
-
-			<div class="statement-meta">
-				<div><span class="k">出生 · Born</span><span class="v">高雄 · Kaohsiung</span></div>
-				<div><span class="k">現居 · Based</span><span class="v">淡水 · Tamsui</span></div>
-				<div>
-					<span class="k">媒材 · Medium</span><span class="v">油畫 · 壓克力 · 素描</span>
-				</div>
-			</div>
 		</div>
 	</div>
 
 	<div class="page-cta">
-		<BiText text={cta} />
-		<a href="/contact">來看畫 · Visit →</a>
+		<a href={localize('/gallery', lang)}>{t(ui.viewWorks, lang)} →</a>
 	</div>
 </section>

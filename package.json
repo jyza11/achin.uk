@@ -3,9 +3,11 @@
 	"version": "0.0.1",
 	"private": true,
 	"scripts": {
-		"dev": "vite dev",
-		"build": "vite build",
+		"dev": "node scripts/with-cms.mjs",
+		"dev:site": "vite dev",
+		"build": "vite build && node scripts/check-i18n-build.mjs",
 		"preview": "vite preview",
+		"preview:cms": "node scripts/with-cms.mjs preview",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "prettier --check . && eslint .",

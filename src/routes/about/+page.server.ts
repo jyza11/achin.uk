@@ -3,12 +3,11 @@ import { loadBlocks } from '$lib/server/content';
 
 // Slugs this page renders. Each falls back to the hardcoded text in +page.svelte.
 const ABOUT_SLUGS = [
-	'about.title',
+	'about.concept_title',
 	'about.quote',
-	'about.statement',
+	'about.concept',
 	'about.practice_title',
-	'about.practice',
-	'about.cta'
+	'about.practice'
 ] as const;
 
 export const load: PageServerLoad = async () => ({ blocks: await loadBlocks([...ABOUT_SLUGS]) });

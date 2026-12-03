@@ -1,23 +1,34 @@
 <script lang="ts">
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
+	import { langOf, localize, t, ui } from '$lib/i18n';
 
-	let status = $derived($page.status);
-	let message = $derived($page.error?.message ?? '');
+	let status = $derived(page.status);
+	let message = $derived(page.error?.message ?? '');
+	const lang = $derived(langOf(page.url.pathname));
+
+	const text = {
+		404: { zh: '找不到這一頁', en: 'Page not found' },
+		403: { zh: '沒有權限', en: 'Forbidden' },
+		410: { zh: '這一頁已移除', en: 'Gone' },
+		500: { zh: '出了點問題', en: 'Something went wrong' },
+		error: { zh: '錯誤', en: 'Error' },
+		next: { zh: '接下來', en: 'Where to go next' }
+	};
 
 	// Friendly labels per status — fall through to the raw message otherwise
 	let label = $derived(
 		(() => {
-			if (status === 404) return 'Page not found';
-			if (status === 403) return 'Forbidden';
-			if (status === 410) return 'Gone';
-			if (status >= 500) return 'Something went wrong';
-			return message || 'Error';
+			if (status === 404) return t(text[404], lang);
+			if (status === 403) return t(text[403], lang);
+			if (status === 410) return t(text[410], lang);
+			if (status >= 500) return t(text[500], lang);
+			return message || t(text.error, lang);
 		})()
 	);
 </script>
 
 <svelte:head>
-	<title>{status} · 阿晉 Achin</title>
+	<title>{status} · {t(ui.site, lang)}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -30,12 +41,10 @@
 			<p class="error-detail">{message}</p>
 		{/if}
 
-		<nav class="error-links" aria-label="Where to go next">
-			<a href="/" class="error-link">Home</a>
+		<nav class="error-links" aria-label={t(text.next, lang)}>
+			<a href={localize('/', lang)} class="error-link">{t(ui.nav.home, lang)}</a>
 			<span class="error-sep" aria-hidden="true">·</span>
-			<a href="/sketch" class="error-link">Sketches</a>
-			<span class="error-sep" aria-hidden="true">·</span>
-			<a href="/art" class="error-link">Paintings</a>
+			<a href={localize('/gallery', lang)} class="error-link">{t(ui.nav.works, lang)}</a>
 		</nav>
 	</div>
 </main>
