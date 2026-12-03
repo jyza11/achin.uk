@@ -624,7 +624,11 @@ is public yet (no `api` DNS record).
 - **DNS:** Gandi registrar, Netlify DNS. `api` gets an A record (Elastic IP) and an AAAA record.
   No Cloudflare (dropped 2026-11-17).
 - **Backups:** PocketBase's daily backup → **Cloudflare R2** (off-AWS on purpose: an in-AWS
-  bucket dies with the account), keep 14, one restore drill before Achin starts.
+  bucket dies with the account), keep 14, plus one restore drill: **right after Achin's first
+  edit** (owner, 2026-12-03). Until then a stopgap: PocketBase's daily backup on the server's own
+  disk (`0 19 * * *` = 03:00 Taiwan, keep 7; the owner sets it in the dashboard through the
+  tunnel), and a full copy pulled to the owner's Mac, outside every git repo, before the Phase 1
+  cutover. The stopgap does not survive losing the server or the AWS account.
 - **Deploys:** Netlify builds from GitHub `master` once linked (phase 2); CLI deploys from the
   Mac stop then. Deploy previews and branch deploys off.
   **Live 2026-12-03:** draft `6b117c79` (master `ece248e`, 2026-10-24 snapshot) was tested, then
@@ -678,9 +682,9 @@ locally, so the new matcher is checked only as a regex table.
 **Phase 2 — Launch the CMS (owner + agent):** ✅ server launched from v2 in Tokyo with an Elastic IP
 (2026-11-29); `api` DNS (A record; AAAA once IPv6 is added); copy the CMS data with every local PocketBase
 stopped; through the tunnel, a new superuser and Achin's account, then delete the dev superuser
-and the test editor; R2 backups and a restore drill; Netlify linked to GitHub, build hook on the
+and the test editor; the stopgap daily backup; Netlify linked to GitHub, build hook on the
 server; first CMS build, then `REQUIRE_CMS_BUILD=1`. Done when Achin's first edit on his iPhone
-is live in about 5 minutes.
+is live in about 5 minutes. R2 backups and the restore drill come right after (owner, 2026-12-03).
 
 - **Data (2026-11-29):** copied privately (1,464 files, 149 works, 21 page texts). The owner's
   `/admin` test on the server logged in fine and deleted 未命名 013, on purpose (owner, 2026-12-03),
