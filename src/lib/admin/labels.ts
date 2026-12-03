@@ -41,7 +41,8 @@ export const formLabels = {
 	sortHint: '數字小的排前面',
 	deleteConfirm: '確定要刪除這件作品？此動作無法復原。',
 	missingImage: '請選擇圖片。',
-	missingTitle: '請輸入中文標題。'
+	missingTitle: '請輸入中文標題。',
+	imageProcessingFailed: '圖片處理失敗，作品已改為草稿，請重新上傳 JPEG。'
 } as const;
 
 /** Turn a PocketBase error into a 中文 message an artist/editor can act on. */
@@ -50,10 +51,16 @@ export function pbErrorToZh(err: unknown): string {
 		if (err.status === 0) {
 			return '無法連線到後台。';
 		}
+		if (err.status === 429) {
+			return '操作太頻繁，請稍候再試。';
+		}
+		if (err.status === 503) {
+			return '後台暫時忙碌，請稍後再試。';
+		}
 		// The upload hook rejects HEIC with a plain BadRequestError (no field data); the
 		// schema's mimeTypes check reports under data.image. Both mean the same to the artist.
 		if (err.status === 400 && (err.response?.data?.image || /HEIC|HEIF/i.test(err.message))) {
-			return '圖片格式不支援。請上傳 JPEG、PNG、WebP 或 AVIF；iPhone 請先匯出為 JPEG（設定 › 相機 › 格式 › 最相容）。';
+			return '圖片格式不支援。請上傳 JPEG、PNG 或 WebP；iPhone 請先匯出為 JPEG（設定 › 相機 › 格式 › 最相容）。';
 		}
 		if (err.status === 401 || err.status === 403) {
 			return '沒有權限，請重新登入。';

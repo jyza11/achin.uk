@@ -59,6 +59,8 @@
 
 	let saving = $state(false);
 	let errorMsg = $state('');
+	// A quarantined create still exists. Retry its upload instead of creating another draft.
+	let savedId = untrack(() => work?.id ?? '');
 
 	function revokePreview() {
 		if (objectUrlToRevoke) {
@@ -113,10 +115,18 @@
 			if (sort !== undefined) fd.append('sort', String(sort));
 			if (imageFile) fd.append('image', imageFile);
 
-			if (work) {
-				await pb.collection('works').update(work.id, fd);
-			} else {
-				await pb.collection('works').create(fd);
+			const saved = savedId
+				? await pb.collection('works').update<Work>(savedId, fd)
+				: await pb.collection('works').create<Work>(fd);
+			savedId = saved.id;
+			if (imageFile) {
+				// The success hook may quarantine after the response record was serialized.
+				await new Promise((resolve) => setTimeout(resolve, 300));
+				const latest = await pb.collection('works').getOne<Work>(saved.id);
+				if (!latest.image || (status !== 'draft' && latest.status === 'draft')) {
+					errorMsg = formLabels.imageProcessingFailed;
+					return;
+				}
 			}
 			goto('/admin');
 		} catch (err) {
@@ -147,11 +157,7 @@
 		{#if previewUrl || currentImageUrl}
 			<img class="admin-image-preview" src={previewUrl || currentImageUrl} alt="" />
 		{/if}
-		<input
-			type="file"
-			accept="image/jpeg,image/png,image/webp,image/avif"
-			onchange={onFileChange}
-		/>
+		<input type="file" accept="image/jpeg,image/png,image/webp" onchange={onFileChange} />
 		<p class="admin-hint">{formLabels.imageHint}</p>
 	</div>
 

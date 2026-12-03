@@ -68,17 +68,19 @@ processed — export it as JPEG and upload again.
 
 ## Updating the content snapshot
 
-`src/lib/content/` is a committed snapshot of published works, page text, and the processed web
-images — the site builds from it when PocketBase isn't reachable, so `npm run build` never
-ships blank. After editing content in `/admin` or the dashboard, with PocketBase reachable:
+`src/lib/content/` is a committed snapshot of published works, page text, and processed web
+images. Builds read only this snapshot, so visitors never fetch artwork from the CMS.
+Netlify runs `npm run export-content && npm run build`; development still reads the live CMS.
+After editing content, refresh the committed outage fallback with PocketBase reachable:
 
 ```bash
 npm run export-content
 ```
 
-Commit the result. Builds use the live CMS whenever it's reachable and fall back to this
-snapshot otherwise; set `REQUIRE_CMS_BUILD=1` in production once the API is public, so a build
-fails loudly instead of silently shipping a stale snapshot.
+Commit the result. A failed export warns and keeps the previous complete snapshot. Set
+`REQUIRE_CMS_BUILD=1` in production once the API is public to fail the export/build chain
+instead of shipping stale content. A standalone `npm run build` reads the snapshot without
+checking the CMS or this freshness flag.
 
 ## Structure
 
