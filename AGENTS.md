@@ -3,8 +3,9 @@
 Website for **Achin**, a New Taipei painter. Traditional Chinese (zh-TW) first, English second;
 more languages (JP, FR) later. **This is the only doc for the app:**
 Part 1 orients you, Part 2 holds every design decision. `CLAUDE.md` just points here.
-**Phase 1 and `next-ui` merged into `master` 2026-12-03.** Phase 1 verified locally on PocketBase
-0.40.3 and 0.40.6 (2026-12-02); not on the server yet.
+**Phase 1 and `next-ui` merged into `master` 2026-12-03, and achin.uk is live from it** (Netlify
+deploy `6b117c79`, content from the 2026-10-24 snapshot). Phase 1's CMS code is verified on
+PocketBase 0.40.3 and 0.40.6 but not on the server yet.
 Other state below keeps its own verification date; server checks were not repeated.
 
 This folder is its own git repo (remote `git@github.com:jyza11/achin.uk.git`, branch
@@ -172,10 +173,10 @@ every migrated work's `medium` says "Oil on linen" (migration default — wrong 
 Achin to supply real titles/medium/size/year); frame mat colour
 (`oklch(0.965 0.012 80)`) awaits the owner's call.
 
-## Prototype — `next-ui` branch (2026-11-16)
+## Next UI — from the `next-ui` branch (2026-11-16, live since 2026-12-03)
 
-**This branch is a prototype of the next UI/UX version, not the live site.** `master` is what
-gets deployed; do not merge this branch into `master` without the owner's OK. Verified 2026-11-16: `check`, `lint`,
+**Live since 2026-12-03:** merged into `master` (`ece248e`) on the owner's go and deployed; the
+`next-ui` branch is history. Verified 2026-11-16: `check`, `lint`,
 snapshot build (157 pages), browser at 1360 px, no sideways scroll at 390 px.
 
 - **Nav, fixed order, 8 pages:** `/` · `/about` · `/gallery` (作品) · `/bidding` ·
@@ -412,7 +413,8 @@ call; built on `next-ui`, merged with it after the CMS launch).
   prerendering), and sets the `nf_lang` cookie: a preference set on click, so no consent banner.
 - **Auto-detect:** only the bare home page, only by the browser's first language:
   `_redirects` `/  /en  302!  Language=en` (forced, because `/` is a real file). `nf_lang`
-  overrides it. Never by location, never on deep links. Works on Netlify only.
+  overrides it. Never by location, never on deep links. Works on Netlify only; verified on a
+  draft and on achin.uk 2026-12-03.
 - **Search:** canonical + `hreflang` zh-TW / en / x-default (= 中文) with absolute
   `https://achin.uk` URLs, on public pages that answer 200. Prerendering finds the `/en` pages
   only through links, so every page must keep linking its other-language twin (the switch).
@@ -424,9 +426,6 @@ call; built on `next-ui`, merged with it after the CMS launch).
 ### Open / to-do
 
 - CJK typography pass: 繁體 font stack (PingFang TC · Microsoft JhengHei · Noto Sans TC), line-height, mixed CJK/Latin spacing (`text-autospace` is Chrome-only as of 2026-09).
-- **2026-11-28:** test the language redirect on a Netlify draft deploy before the merge
-  (`netlify deploy` without `--prod`): a zh-TW browser that also lists English must stay on
-  `/`; an English-first browser goes to `/en`; `nf_lang` overrides both.
 - **2026-11-28:** the CMS `medium` field is one text, written in English. 中文 pages use a
   draft mapping for the two values in use (`mediumLabel`, i18n.ts). Make the field
   bilingual, or keep the mapping.
@@ -628,6 +627,10 @@ is public yet (no `api` DNS record).
   bucket dies with the account), keep 14, one restore drill before Achin starts.
 - **Deploys:** Netlify builds from GitHub `master` once linked (phase 2); CLI deploys from the
   Mac stop then. Deploy previews and branch deploys off.
+  **Live 2026-12-03:** draft `6b117c79` (master `ece248e`, 2026-10-24 snapshot) was tested, then
+  published as is, so its deploy context reads `deploy-preview`. Rollback: publish `6afb0d9d`
+  (2026-11-16). `/admin` on it falls back to `127.0.0.1:8090` until `PUBLIC_PB_URL` is set in
+  Netlify env and the site is deployed again (phase 2).
 - **Monitoring:** a free external ping on `/api/health` at launch; self-hosted Uptime Kuma later.
 - **Secrets:** never in the repo or the user data. The build hook URL lives in
   `/etc/pocketbase/env` (root-only), the R2 keys in PocketBase's settings, site values in
@@ -667,7 +670,8 @@ locally, so the new matcher is checked only as a regex table.
    Verified: check/lint, real PocketBase 429 visible in browser; 503 rendering tested with an injected response.
 5. ✅ Fix A (2026-11-30): `netlify.toml` exports, then builds only from the snapshot.
    Verified: 149 works, zero CMS links/requests during build, real refresh, offline strict/fallback and export rollback tests.
-6. PocketBase 0.40.6 on the Mac; re-run the backend checks.
+6. ✅ PocketBase 0.40.6 on the Mac (2026-12-02, checksum verified, kept outside the repo); the backend
+   checks pass on it, again on `master` 2026-12-03.
 7. Runbook v2: `deploy/README.md` still describes the September plan. Remove the pasted command
    from the local `.env`.
 
@@ -679,8 +683,9 @@ server; first CMS build, then `REQUIRE_CMS_BUILD=1`. Done when Achin's first edi
 is live in about 5 minutes.
 
 - **Data (2026-11-29):** copied privately (1,464 files, 149 works, 21 page texts). The owner's
-  `/admin` test on the server logged in fine and deleted 未命名 013; the Mac still has it. Copy the
-  data again with the Phase 1 code unless the owner meant that delete.
+  `/admin` test on the server logged in fine and deleted 未命名 013, on purpose (owner, 2026-12-03),
+  so the server's copy is the right one. The Mac and the live site (2026-10-24 snapshot) still show
+  it until the first CMS build.
 - **Accounts (how):** in the dashboard through the tunnel, never on a command line (shell history).
   Passwords come from a password manager. Create the owner's superuser (`_superusers`, under
   System), log in as it, delete the dev superuser. Create Achin's `users` account (role `artist`),
@@ -692,22 +697,21 @@ DNS record or certificate yet, so no PocketBase route is reachable. To-do from i
 DNS, 5 min: `TXT @ "v=spf1 -all"` and `TXT _dmarc "v=DMARC1; p=reject"` (the domain sends no mail,
 so nobody may send as it), optional `CAA 0 issue "letsencrypt.org"`; (b) responses from the Netlify
 function (`/admin`, every 404) miss the netlify.toml headers: set `X-Frame-Options: DENY`, nosniff
-and `X-Robots-Tag: noindex` for `/admin` in a server hook — built locally 2026-11-30;
-preview tests pass, live verification remains owed; (c) once `api` is live, re-test the Caddy
-404 rules from outside.
+and `X-Robots-Tag: noindex` for `/admin` in a server hook — live since 2026-12-03 (verified on
+`/admin` and a 404); (c) once `api` is live, re-test the Caddy 404 rules from outside;
+(d) 2026-12-03: function responses carry Netlify's own HSTS (`max-age=31536000`), not
+netlify.toml's 2-year value with `includeSubDomains; preload`: add HSTS to `security-headers.ts`.
 
-**Later, from `next-ui` (2026-11-28):** i18n (English at `/en/…`) merges after the CMS launch and
-adds `/  /en  302!  Language=en` to `_redirects`. Test it on a real Netlify deploy before the merge:
-zh-TW-first browsers stay on `/`, en-first go to `/en`, the `nf_lang` cookie overrides both. Before
-Phase 2 turns on Git-only deploys, check that a CLI draft deploy still works, or plan another test.
+**`next-ui` live (2026-12-03, owner's go, before the CMS launch):** i18n (English at `/en/…`) and
+`/  /en  302!  Language=en` in `_redirects`. Before Phase 2 turns on Git-only deploys, check that a
+CLI draft deploy still works for redirect tests, or plan another test.
 
 **Vultr:** the existing box is a client's staging. Never share it.
 
 **Language redirect (next-ui, 2026-11-28):** `_redirects` starts with `/  /en  302!
-Language=en`; the `nf_lang` cookie (set by the site's language switch) overrides it. Test on a
-CLI draft deploy before next-ui merges, e.g. `curl -sI -H 'Accept-Language: zh-TW,zh;q=0.9,en;q=0.8'
-<draft-url>/` must answer 200, `-H 'Accept-Language: en'` a 302 to `/en`. Details: Part 2 ›
-Languages.
+Language=en`; the `nf_lang` cookie (set by the site's language switch) overrides it. Verified
+2026-12-03 on a CLI draft and on achin.uk. Re-test: `curl -sI -H 'Accept-Language: zh-TW,zh;q=0.9,en;q=0.8'
+<url>/` must answer 200, `-H 'Accept-Language: en'` a 302 to `/en`. Details: Part 2 › Languages.
 
 **Site, before launch (found 2026-09-07):**
 - **Prerender — BUILT 2026-09-14.** `src/routes/+layout.ts` sets `prerender = true`; the six
