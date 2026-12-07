@@ -24,7 +24,7 @@
 	onMount(async () => {
 		try {
 			works = await pb.collection('works').getFullList<Work>({
-				sort: 'collection,sort,-created'
+				sort: 'collection,-sort,-created'
 			});
 		} catch (err) {
 			error = pbErrorToZh(err);

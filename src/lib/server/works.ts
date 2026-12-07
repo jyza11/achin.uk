@@ -70,7 +70,8 @@ export async function loadWorks(
 		const pb = pbClient();
 		const records = await pb.collection('works').getFullList<WorkRecord>({
 			filter: pb.filter('collection = {:c} && status = "published"', { c: collection }),
-			sort: 'sort,-created',
+			// Biggest `sort` first, so the newest work opens the page; equal numbers → newest upload first.
+			sort: '-sort,-created',
 			signal: AbortSignal.timeout(PB_TIMEOUT_MS)
 		});
 		if (records.length > 0) {

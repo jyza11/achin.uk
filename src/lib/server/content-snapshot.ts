@@ -57,14 +57,15 @@ function bilingual(zh: string, en: string): string {
 
 /**
  * Published works for one collection, from the committed snapshot — same shape and bilingual
- * rule as `toWork` in `$lib/server/works.ts`. Ordered by `sort`, ties broken by export order
- * (the snapshot is already sorted `collection,sort,-created`). A work with no matching image
+ * rule as `toWork` in `$lib/server/works.ts`. Biggest `sort` first, ties broken by export order
+ * (the snapshot is already sorted `collection,-sort,-created`, so equal numbers → newest upload
+ * first). A work with no matching image
  * (snapshot/images out of sync) is skipped with a loud warning instead of breaking the build.
  */
 export function snapshotWorks(collection: 'gallery' | 'sketch'): Work[] {
 	return works
 		.filter((w) => w.collection === collection)
-		.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+		.sort((a, b) => (b.sort ?? 0) - (a.sort ?? 0))
 		.flatMap((w): Work[] => {
 			const url = imageUrlById.get(w.id);
 			if (!url) {

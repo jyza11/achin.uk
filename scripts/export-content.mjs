@@ -85,7 +85,7 @@ async function main() {
 
 	const records = await pb.collection('works').getFullList({
 		filter: 'status = "published"',
-		sort: 'collection,sort,-created',
+		sort: 'collection,-sort,-created',
 		signal: AbortSignal.timeout(EXPORT_TIMEOUT_MS)
 	});
 	const blockRecords = await pb.collection('content_blocks').getFullList({

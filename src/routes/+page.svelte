@@ -42,8 +42,8 @@
 		shuffle: { zh: '換一批', en: 'Shuffle' }
 	};
 
-	// Main picture = the newest painting. The CMS lists works by `sort`, newest last.
-	const latest = $derived(data.works[data.works.length - 1]);
+	// Main picture = the newest painting. The CMS lists works biggest `sort` first, newest first.
+	const latest = $derived(data.works[0]);
 
 	// Three paintings, different on every visit. The static page carries the first three (for
 	// search engines and no-JS readers); the browser swaps in a random set before showing them.

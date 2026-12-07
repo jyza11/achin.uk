@@ -51,6 +51,33 @@
 	let sold = $state(untrack(() => work?.sold ?? false));
 	let sort = $state<number | undefined>(untrack(() => work?.sort ?? undefined));
 
+	// New work only: pre-fill `sort` with (biggest number in the chosen collection) + 1, so it
+	// shows first. Recomputed when the collection changes, until the editor types a number.
+	// Editors can list drafts, so drafts count. On failure the field stays empty, silently.
+	let sortTouched = false;
+	let sortRequest = 0;
+
+	async function prefillSort(c: 'gallery' | 'sketch') {
+		const req = ++sortRequest;
+		try {
+			const res = await pb.collection('works').getList<Work>(1, 1, {
+				filter: pb.filter('collection = {:c}', { c }),
+				sort: '-sort'
+			});
+			if (req !== sortRequest || sortTouched) return;
+			sort = (res.items[0]?.sort ?? 0) + 1;
+		} catch {
+			if (req !== sortRequest || sortTouched) return;
+			sort = undefined;
+		}
+	}
+
+	$effect(() => {
+		if (work) return;
+		const c = collection;
+		untrack(() => prefillSort(c));
+	});
+
 	let imageFile = $state<File | null>(null);
 	let previewUrl = $state<string | null>(null);
 	let objectUrlToRevoke: string | null = null;
@@ -255,6 +282,7 @@
 				id="work-sort"
 				type="number"
 				bind:value={sort}
+				oninput={() => (sortTouched = true)}
 				inputmode="numeric"
 				enterkeyhint="done"
 			/>

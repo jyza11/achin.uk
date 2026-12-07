@@ -38,7 +38,8 @@ export const actionLabels = {
 
 export const formLabels = {
 	imageHint: '請上傳原始照片，不要裁切或加濾鏡。網站會自動產生網頁用的版本，原始檔會保留。',
-	sortHint: '數字小的排前面',
+	sortHint:
+		'數字大的排前面。新作品會自動填入目前最大號 + 1；想讓舊作品排在後面，就給它較小的數字。',
 	deleteConfirm: '確定要刪除這件作品？此動作無法復原。',
 	missingImage: '請選擇圖片。',
 	missingTitle: '請輸入中文標題。',
