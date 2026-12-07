@@ -68,7 +68,8 @@ The PocketBase dashboard (English) shows the same data as two collections:
 
 - **works** — one row per painting or sketch: bilingual title and description, year, medium,
   size, sold, `collection` (gallery / sketch), `sort`, `status` (draft / published), `image`.
-  Only *published* rows appear on the site.
+  Only *published* rows appear on the site. A bigger `sort` shows first, so the newest work
+  opens the page; `/admin` fills in biggest + 1 for a new work.
 - **content_blocks** — page text by slug (`about.quote`, `about.statement`, …) with `text_zh`
   and `text_en`.
 

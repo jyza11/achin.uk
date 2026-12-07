@@ -182,7 +182,7 @@ snapshot build (157 pages), browser at 1360 px, no sideways scroll at 390 px.
 - **Nav, fixed order, 8 pages:** `/` · `/about` · `/gallery` (作品) · `/bidding` ·
   `/sponsorship` · `/collab` · `/events` · `/contact`. No numbered labels. 作品 stays lit on
   `/gallery`, `/sketch` and `/works/<id>`.
-- **Home:** main picture = newest painting (last by `sort`); two quotations as headline and
+- **Home:** main picture = newest painting (first in the list: biggest `sort` first, 2026-12-07); two quotations as headline and
   intro (`home.sartre`, `home.jung` — **text is provisional**, see the comment in
   `routes/+page.svelte`); three random paintings with a Shuffle button; one closing line
   (`home.closing`).
@@ -494,6 +494,11 @@ direction (its rule governs the media pipeline below).
 - **Editorial requirements:** mobile-first upload (the artist photographs on a phone); `status`
   draft/published + soft-delete trash (PocketBase has no undo); roles admin / artist / editor
   enforced by collection API rules, not by hiding buttons; an SMTP provider for password resets.
+- **Order = `sort`, biggest first (2026-12-07, Achin's ask, owner approved):** in 作品 and 手稿 a
+  bigger whole number shows first, so a page opens on the newest work; equal numbers → newest
+  upload first (`-sort,-created` in `server/works.ts`, `export-content.mjs`, `/admin` list; the
+  snapshot fallback sorts the same). `/admin` pre-fills a new work with the collection's biggest
+  `sort` + 1 (drafts count) until the editor types a number; editing keeps the number.
 
 ### Open / to-do
 
@@ -508,6 +513,9 @@ and 素描 043 = 素描 068 (likely uploaded twice in triage; owner/Achin to del
 **2026-10-24:** many more works look like two photos of one piece (not byte-identical): almost every
 sketch is a pair, and 未命名 013 = 014, 未命名 046 = 047 (image hashes match). Achin to pick one
 photo each. 未命名 028 is a pencil drawing (pure greyscale) filed under paintings.
+**2026-12-07:** today's `sort` numbers came from the old image-file order (gallery 1–69, sketches
+1–81), not from dates — so "biggest first" may not be "newest first" yet. Achin to check the first
+few works on `/gallery` and `/sketch` and renumber if needed.
 
 **`/admin` (2026-09-08):** no unsaved-changes guard on the work form (text blocks have one);
 image `<input>` lacks a `<label for>`; roles are not checked anywhere (every `users` row can
@@ -787,3 +795,5 @@ design or build until the CMS data layer exists.
 2. Processor: Stripe is limited in Taiwan; PayPal works. Follows from (1).
 3. Terms of sale, privacy policy, GDPR for UK/EU buyers.
 4. Transactional email provider (shared with CMS password resets).
+5. (2026-12-07) `/bidding` lot numbers follow the list order (biggest `sort` first), so they start
+   from the newest work and shift when works are added. Real auctions need fixed lot numbers.
